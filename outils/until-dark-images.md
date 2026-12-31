@@ -209,7 +209,7 @@ Tuile de base faite (`python3 outils/tuile_iso.py image.jpg`, écrit `floor-plai
 
 ## Parois rocheuses isométriques (côtés fermés)
 
-Fait : `python3 outils/parois.py image.jpg` écrit `wall-high` et `wall-low`, posées par `walls()` dans `until-dark/shape.js`.
+**REFUSÉ par l'utilisateur** (v35) : blocs droits et empilés = mur construit, pas une caverne. Remplacé par les formations naturelles ci-dessous.
 
 Joindre `outils/gabarit-parois-iso.png` puis la tuile de base. Paroi haute = bord haut gauche, muret = bord bas gauche ; l'appli les retourne en miroir pour les deux autres bords.
 ```
@@ -407,4 +407,24 @@ SIMPLICITY: this is an app icon, it must stay readable at 48 pixels. Few big sha
 COLOURS: strictly monochrome orange: black, burnt brown, deep orange, amber, a touch of pale cream on the lamp. NO blue, teal, green, grey or purple.
 
 STYLE: hand-painted look inspired by the animated series Arcane, visible confident brush strokes, angular planes, thin amber light on the edges of the fangs. Finished 2D digital painting, not a photo, not a 3D render, not a flat vector logo. No text, no letters, no logo.
+```
+
+## Formations rocheuses naturelles (remplacent les parois droites)
+
+Joindre la dalle de sol, puis le décor du géologue. Six formations séparées, que l'appli sème le long des côtés fermés en les variant (taille, miroir, chevauchement).
+```
+Two images are attached. Image 1 is the floor tile of the game: match its hand-painted style, blue-grey stone colours and high three-quarter viewing angle. Image 2 shows the natural cave I want: copy the character of its rock, eroded, irregular, organic.
+
+Horizontal image, 4:3. A sheet of SIX SEPARATE natural cave rock formations, in two rows of three, with wide empty space between them. They must never touch each other or the edges of the image.
+
+TOP ROW, tall: 1) a cluster of stalagmites of very different heights, thick at the base, sharp at the tips; 2) a leaning mass of rock sculpted by water, smooth folds, hollows and one dark crevice; 3) a jagged rock spur with a wide spreading base.
+BOTTOM ROW, low: 4) a rounded flowstone mound, like melted wax turned to stone; 5) a natural rockfall, a few boulders of very different sizes half buried in rubble; 6) a low sloping outcrop with three or four small stalagmites.
+
+NATURE ONLY: shaped by water, erosion and collapse over millions of years. Curved, tapered, asymmetrical silhouettes, every formation different, wide irregular base melting into the ground. ABSOLUTELY NO wall, no masonry, no stacked blocks, no bricks, no cut stone, no straight edges, no flat tops, no right angles, no repeated shapes.
+
+VIEW: seen from above at the same three-quarter angle as the tile of image 1, standing upright. No floor or slab under them.
+
+LIGHT: soft cold teal-blue light from the upper left, damp highlights on the ridges, crevices almost black. No lamp, no glow, no cast shadow on the background.
+
+BACKGROUND: perfectly flat, uniform pure magenta (#FF00FF). No mist, no gradient. No magenta or pink on the rock. 2D digital painting with visible brush strokes, not a 3D render. No text, no numbers, no character, no logo.
 ```
