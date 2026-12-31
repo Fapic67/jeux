@@ -385,3 +385,20 @@ Image 2 :
 ```
 Edit the previous image. Keep absolutely everything identical: framing, caver, rocks, mist, orange palette, position of every detail. Only one change: the headlamp is now OFF. Remove the beam, the glow on the helmet and the light on the foreground rocks, which become almost black. Only the dim orange mist behind the caver remains. No text.
 ```
+
+## Icône de l'appli (choix : « La gueule », proposition 3)
+
+Joindre la maquette de l'icône, puis le décor du géologue.
+```
+Two images are attached. Image 1 is the COMPOSITION and COLOUR reference for an app icon. Image 2 is only the BRUSHWORK reference: do NOT copy its colours.
+
+Square image, 1:1, full bleed: the picture fills the whole square to the edges. No rounded corners, no frame, no border, no mockup, no phone.
+
+SUBJECT: the mouth of a cave that looks like the open jaws of a monster, seen from the inside. Black rock all around, five or six huge sharp stalactites hanging from the top like upper fangs, four or five sharp stalagmites rising from the bottom like lower fangs, uneven, wet, slightly curved. It must read at first glance as BOTH a cave and a mouth. In the opening, a fierce burnt-orange glowing mist, brightest in the centre. Standing in the middle, small, a lone caver: pure black silhouette with a helmet, one third of the image height, fully visible from head to boots, one bright warm headlamp point.
+
+SIMPLICITY: this is an app icon, it must stay readable at 48 pixels. Few big shapes, very strong contrast, clean silhouettes, no small details, no clutter. Keep the caver and the fangs inside the central 70 percent of the square, only black rock near the edges and corners.
+
+COLOURS: strictly monochrome orange: black, burnt brown, deep orange, amber, a touch of pale cream on the lamp. NO blue, teal, green, grey or purple.
+
+STYLE: hand-painted look inspired by the animated series Arcane, visible confident brush strokes, angular planes, thin amber light on the edges of the fangs. Finished 2D digital painting, not a photo, not a 3D render, not a flat vector logo. No text, no letters, no logo.
+```

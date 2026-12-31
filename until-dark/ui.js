@@ -7,7 +7,7 @@ import * as S from './scene.js';
 import * as N from './net.js';
 import * as A from './audio.js';
 
-export const APPV = 31;
+export const APPV = 32;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -20,7 +20,7 @@ let me = localStorage.gr_name || '';
 /* ---- outils d'écran ---- */
 /* l'horreur surgit en plein écran : à sa première apparition dans la partie, puis quand elle attrape quelqu'un */
 let scared = null;
-function scare() { const c = ART.url('cut-horror'); if (!c) return; document.querySelector('.scare')?.remove(); const e = document.createElement('div'); e.className = 'scare'; e.innerHTML = `<div><img src="${ART.url('sil-horror')}" alt=""><img class="p" src="${c}" alt=""></div>`; document.body.append(e); A.buzz(260); S.rumble(3); setTimeout(() => e.remove(), 1250); }
+function scare() { const c = ART.url('cut-horror'); if (!c) return; document.querySelector('.scare')?.remove(); const e = document.createElement('div'); e.className = 'scare'; e.innerHTML = `<div><img src="${ART.url('sil-horror')}" alt=""><img class="p" src="${c}" alt=""></div>`; document.body.append(e); A.cry(1); A.buzz(260); S.rumble(3); setTimeout(() => e.remove(), 1250); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 function open(html, close = true) { over.innerHTML = html + (close ? `<button class="ico glass x" data-a="close" aria-label="Fermer">${svg('close')}</button>` : ''); over.dataset.lock = close ? '' : '1'; over.classList.add('on'); lenses(); }
 function close() { over.classList.remove('on'); over.innerHTML = ''; }
@@ -300,7 +300,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.data
 addEventListener('resize', () => { if (scr === 'game') { S.insets(70, Math.min(276, innerWidth * .34)); hud(); } else lenses(); });
 function tapTile(x, y) { if (scr !== 'game' || !V || over.classList.contains('on')) return; const t = V.tiles[x + ',' + y]; if (t) info(t); }
 
-S.init($('#gl'), { frame, tap: tapTile });
+S.init($('#gl'), { frame, tap: tapTile, cry: () => A.cry(.55) });
 title(); ART.load().then(() => { if (Object.keys(ART.img).length && scr === 'home') home(); }); document.fonts.ready.then(lenses);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APPV && Date.now() - (localStorage.gr_upd | 0) * 1000 > 3e5) { localStorage.gr_upd = Date.now() / 1000 | 0; navigator.serviceWorker?.getRegistration().then(r => r && r.update()).finally(() => setTimeout(() => location.reload(), 1200)); } }).catch(() => {});

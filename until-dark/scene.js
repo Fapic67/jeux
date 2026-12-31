@@ -7,7 +7,7 @@ import { WHO, LAMP, POSE } from './data.js';
 import { ART } from './art.js';
 
 let cv, g, W, H, dpr, dark, dg, st = null, act = -1, ghost = null, slots = [], fl = [], falls = {}, pawns = {}, horrors = {}, tex = {}, dust = [];
-let look = [0, 0], want = [0, 0], z = 9, wantZ = 9, off = [0, 0], shake = 0, last = 0, drift = false, onFrame = null, onTap = null, slow = 0, cap = 2;
+let lastCry = -9, onCry = null; let look = [0, 0], want = [0, 0], z = 9, wantZ = 9, off = [0, 0], shake = 0, last = 0, drift = false, onFrame = null, onTap = null, slow = 0, cap = 2;
 const PX = 440, HW = .8, HH = .4, unit = () => H * 3.3 / z;                      // pixels par tuile
 const open = (s, t) => t.o.map((o, d) => o || s.blasts[edge(t.x, t.y, d)] ? 1 : 0);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -57,15 +57,22 @@ export function sync(s, active) {
 }
 export function pose(id) { if (pawns[id]) pawns[id].act = performance.now() + 1100; }
 export function drop(x, y) { falls[x + ',' + y] = 1; }
-/* l'horreur : sort de l'ombre (silhouette noire puis image), respire par saccades, tourne vers l'endroit où elle va ; trois allures : accroupie, debout, bras levés ; celles qui sont debout passent de l'une à l'autre (mêmes jambes sur les deux images) */
+/* l'horreur : sort de l'ombre (silhouette noire puis image), respire par saccades, tourne vers l'endroit où elle va ; trois allures : accroupie, debout, bras levés ; elles crient au hasard, chacune à son rythme, jamais deux à la fois (celles qui sont debout lèvent alors les bras : mêmes jambes sur les deux images) */
 function creature(h, u, s) {
-  const cy = (s / 6.5 + h.kind * .4) % 1, roar = h.kind === 1 ? cy > .74 : cy < .62, n = h.kind && ART.img['pawn-horror3'] ? (roar ? 'horror3' : 'horror2') : 'horror', jolt = h.kind ? Math.max(0, 1 - Math.min(Math.abs(cy - (h.kind === 1 ? .74 : .62)), h.kind === 1 ? 1 - cy : cy) * 40) : 0, i = ART.img['pawn-' + n] || beast(), si = ART.img['sil-' + n], pic = !!ART.img['pawn-horror'], k = h.k, hh = u * (!pic ? .85 : h.kind ? .98 : .64) * (.86 + .14 * k), w = hh * i.width / i.height, [X, Y] = project(...h.p);
+  const pic = !!ART.img['pawn-horror'], k = h.k, mv = Math.hypot(h.to[0] - h.p[0], h.to[1] - h.p[1]);
+  h.next ||= s + 2.5 + Math.random() * 6; if (pic && s > h.next && k > .95) { if (s - lastCry < 2) h.next = s + 2; else { h.cry = lastCry = s; h.next = s + 7 + Math.random() * 12; h.alt = !h.alt; onCry && onCry(); shake = Math.max(shake, .7); } }
+  const c = h.cry ? (s - h.cry) / 1.35 : 2, e = c < 1 ? Math.min(1, c / .07) * Math.min(1, (1 - c) / .3) : 0;   // force du cri
+  const n = h.kind && ART.img['pawn-horror3'] ? (e > .15 || (h.kind === 2 && !h.alt) ? 'horror3' : 'horror2') : 'horror', i = ART.img['pawn-' + n] || beast(), si = ART.img['sil-' + n];
+  const hh = u * (!pic ? .85 : h.kind ? .98 : .64) * (.86 + .14 * k), w = hh * i.width / i.height, [X, Y] = project(...h.p);
   const dx = h.to[0] - h.p[0] - (h.to[1] - h.p[1]); if (Math.abs(dx) > .05) h.f = dx < 0 ? -1 : 1;
-  const go = Math.min(1, Math.hypot(h.to[0] - h.p[0], h.to[1] - h.p[1]) * 3), q = s * 2.3 + h.p[0], tw = Math.max(0, Math.sin(s * .9 + h.p[1] * 2) - .93) * 14;
+  const go = Math.min(1, mv * 3), q = s * 2.3 + h.p[0], tw = Math.max(0, Math.sin(s * .9 + h.p[1] * 2) - .93) * 14 * (1 - e);
   g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(X, Y, u * (h.kind ? .25 : .34), u * .1, 0, 0, 7); g.fill();
-  g.save(); g.translate(X + Math.sin(s * 61) * tw * u * .008, Y + u * .05 - Math.abs(Math.sin(s * 9)) * go * u * .05); g.scale(h.f || 1, 1); g.rotate(Math.sin(s * 9) * .05 * go + Math.sin(s * 53) * tw * .02); if (n === 'horror3') g.translate(w * -.008, 0); g.scale(1 + jolt * .03, 1 - jolt * .06 + Math.sin(q) * .012 + Math.max(0, Math.sin(q * 2.1)) * .01);
+  g.save(); g.translate(X + Math.sin(s * 61) * tw * u * .008 + Math.sin(s * 88) * e * u * .007, Y + u * .05 - Math.abs(Math.sin(s * 9)) * go * u * .05); g.scale(h.f || 1, 1);
+  g.save(); g.rotate(Math.sin(s * 9) * .05 * go + Math.sin(s * 53) * tw * .02 + e * (h.kind ? -.05 : .04) + Math.sin(s * 71) * e * .008); if (n === 'horror3') g.translate(w * -.008, 0); g.scale(1 + e * .02, 1 + Math.sin(q) * .012 + Math.max(0, Math.sin(q * 2.1)) * .01 + e * .06);
   const al = g.globalAlpha; if (si && k < .98) { g.globalAlpha = al * Math.min(1, k * 4); g.drawImage(si, -w / 2, -hh, w, hh); }
   g.globalAlpha = al * (si ? Math.max(0, Math.min(1, (k - .45) * 2)) : 1); g.drawImage(i, -w / 2, -hh, w, hh); g.restore();
+  if (c < 1) for (let r = 0; r < 4; r++) { const v = c * 1.5 - r * .16; if (v <= 0 || v >= 1) continue; g.strokeStyle = `rgba(255,205,185,${(1 - v) * .34})`; g.lineWidth = u * .012 * (1 - v) + .5; g.beginPath(); g.arc(w * (h.kind ? .19 : .33), -hh * (h.kind ? .86 : .72), u * (.08 + v * .62), -.75, .75); g.stroke(); }   // ondes du cri
+  g.restore();
 }
 export function rumble(v = 1) { shake = Math.max(shake, v); }
 export function flash(x, y, c) { fl.push({ x, y, c: rgbOf(c), k: 1 }); }
@@ -87,7 +94,7 @@ export const project = (x, y) => [sx(x, y), sy(x, y)];
 export function clear() { st = null; pawns = {}; horrors = {}; slots = []; ghost = null; fl = []; falls = {}; for (const k in tex) if (k[0] === 't') delete tex[k]; }
 
 export function init(c, cb) {
-  cv = c; g = cv.getContext('2d', { alpha: false }); dark = mk(8, 8); dg = dark.getContext('2d'); onFrame = cb.frame; onTap = cb.tap;
+  cv = c; g = cv.getContext('2d', { alpha: false }); dark = mk(8, 8); dg = dark.getContext('2d'); onFrame = cb.frame; onTap = cb.tap; onCry = cb.cry;
   size(); addEventListener('resize', size); for (let i = 0; i < 46; i++) dust.push([Math.random(), Math.random(), .4 + Math.random(), Math.random() * 7]);
   gestures(cv); requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); if (!document.hidden && !document.querySelector('.deck')) tick(t); });  // décor figé derrière le choix des personnages : toute la puissance va aux cartes
 }
