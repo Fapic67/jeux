@@ -7,7 +7,7 @@ import * as S from './scene.js';
 import * as N from './net.js';
 import * as A from './audio.js';
 
-export const APPV = 37;
+export const APPV = 38;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -20,7 +20,7 @@ let me = localStorage.gr_name || '';
 /* ---- outils d'écran ---- */
 /* l'horreur surgit en plein écran : à sa première apparition dans la partie, puis quand elle attrape quelqu'un */
 let scared = null, lastNow = -1;
-function scare() { const c = ART.url('cut-horror'); if (!c) return; document.querySelector('.scare')?.remove(); const e = document.createElement('div'); e.className = 'scare'; e.innerHTML = `<div><img src="${ART.url('sil-horror')}" alt=""><img class="p" src="${c}" alt=""></div>`; document.body.append(e); A.cry(1); A.buzz(260); S.rumble(3); setTimeout(() => e.remove(), 1250); }
+function scare() { const c = ART.url('cut-horror'); if (!c) return; document.querySelector('.scare')?.remove(); const e = document.createElement('div'); e.className = 'scare'; e.innerHTML = `<div><img src="${ART.url('sil-horror')}" alt=""><img class="p" src="${c}" alt=""></div>`; document.body.append(e); A.cry(1); A.buzz(260); setTimeout(() => e.remove(), 1250); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 function open(html, close = true) { over.innerHTML = html + (close ? `<button class="ico glass x" data-a="close" aria-label="Fermer">${svg('close')}</button>` : ''); over.dataset.lock = close ? '' : '1'; over.classList.add('on'); lenses(); }
 function close() { over.classList.remove('on'); over.innerHTML = ''; }
