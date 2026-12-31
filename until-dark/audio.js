@@ -1,7 +1,7 @@
 /* Sons générés, aucun fichier. Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
    rien de lourd en direct, sinon le son grésille sur téléphone. Rien sous 90 Hz (les petits haut-parleurs vibrent), attaques douces, volume limité. */
 import { gorge } from './voix.js';
-let C, out, amb; const BUF = {}; export let on = localStorage.gr_snd !== '0';
+let C, out, amb; const BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0';
 export function toggle() { on = !on; localStorage.gr_snd = on ? '1' : '0'; if (on) start(); if (out) out.gain.setTargetAtTime(on ? .8 : 0, C.currentTime, .1); return on; }
 export function start() {
   if (C) { if (C.state !== 'running' && !document.hidden) C.resume(); return; } if (!on) return;
@@ -16,7 +16,9 @@ async function prepare() {
   } catch {}
   (function drip() { setTimeout(() => { if (!document.hidden) play('drop', .85 + Math.random() * .6, .4 + Math.random() * .6); drip(); }, 1800 + Math.random() * 5200); })();
 }
-function play(k, rate = 1, vol = 1) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => g.disconnect(); s.start(); }
+function play(k, rate = 1, vol = 1) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(); }
+/* coupe les sons en cours (introduction passée) */
+export function hush() { for (const s of live) try { s.stop(); } catch {} live.clear(); }
 
 /* ---- fabrication ---- */
 function room(O, len, low) { const n = O.sampleRate * len | 0, b = O.createBuffer(2, n, O.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { y += (Math.random() * 2 - 1 - y) * low; d[i] = y * Math.pow(1 - i / n, 3) * Math.min(1, i / 300); } } const v = O.createConvolver(); v.buffer = b; return v; }
@@ -26,6 +28,7 @@ function air(O, B, g, d, f, q = 1, to, t = 0, type = 'bandpass', a = .012) { t +
 const cri = nom => (t, a, O, B) => { const x = gorge(nom, O.sampleRate), b = O.createBuffer(1, x.length, O.sampleRate), s = O.createBufferSource(); b.copyToChannel(x, 0); s.buffer = b; s.connect(B); s.start(); };
 // nom : [durée, volume maximal, écho, recette]
 const SND = {
+  key: [.12, .05, 0, (t, a) => a(.6, .02, 2300, 1.4, 0, 0, 'bandpass', .002)], hit: [3.4, .42, .7, (t, a) => { t(110, .5, 1.1, 'triangle', 98, .008); t(147, .16, 1.6, 'triangle', 139, .02); t(208, .07, 1.8, 'triangle', 196, .05); a(.5, .3, 260, .7, 110, 0, 'lowpass', .006); }], coups: [3.6, .3, .8, cri('coups')],
   tap: [.35, .1, .15, (t, a) => t(520, .1, .07, 'sine', 680)], drop: [1.8, .07, .9, t => t(1100, .1, .14, 'sine', 1600)],
   step: [.8, .16, .25, (t, a) => { a(.5, .09, 420, 1); a(.4, .08, 340, 1, 0, .15); }], turn: [1.8, .16, .4, t => { t(392, .1, .5); t(587, .08, .8, 'sine', 0, .012, .12); }],
   stone: [1.6, .4, .4, (t, a) => { a(1, .45, 420, .6, 130, 0, 'lowpass'); t(140, .4, .3, 'sine', 95); }], dice: [1, .2, .25, (t, a) => { for (let i = 0; i < 6; i++) a(.4, .045, 1500 + Math.random() * 900, 2.5, 0, i * .075, 'bandpass', .004); }],
@@ -48,7 +51,7 @@ export async function ambience(rate, L = 20, X = 3) {
   for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] *= .13 / m; } return b;
 }
 export const names = Object.keys(SND);
-export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'step' || k === 'dice' ? .93 + Math.random() * .14 : 1)]));
+export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'step' || k === 'dice' || k === 'key' ? .93 + Math.random() * .14 : 1)]));
 /* sur le plateau : claquements puis cri strident, 1,2 s après (deux variantes) ; attaque plein écran : le râle */
 export const cry = (v = .6) => play(Math.random() < .5 ? 'clic1' : 'clic2', .96 + Math.random() * .08, v * (.8 + Math.random() * .2));
 export const attack = () => play('rale');

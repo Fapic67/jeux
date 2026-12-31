@@ -17,3 +17,6 @@ Joueurs à gauche (leurs personnages sous leur nom ; toucher un personnage affic
 ## Son
 Sons générés mais **préparés à l'avance** (`audio.js`, OfflineAudioContext, écho compris) puis relus : l'ancien écho calculé en direct grésillait sur téléphone (signalé par l'utilisateur). Rien sous 90 Hz, attaques et fins à zéro, limiteur en sortie.
 - Écran-titre : `title()` dans `ui.js`, deux images superposées (`art/titre-nuit`, `art/titre-lampe`), puis Start mène à `home()` (prénom, partie).
+
+## Introduction (`intro.js`)
+Jouée une fois après le premier Start (`localStorage.gr_intro`), puis à la demande (bouton film de l'accueil) ; environ 52 s, bouton Passer. Images fixes en couches, panoramiques et zooms, bistre et noir (esprit des scènes de Thief, 1998, à la demande de l'utilisateur). Histoire : une première équipe disparaît dans le gouffre de Valnoir ; chaque nuit sa radio n'émet que des coups ; l'équipe descend, la voûte s'effondre derrière elle ; les coups reprennent, tout près : c'étaient les claquements des horreurs. Reste à trouver l'autre sortie avant la fin des lampes.

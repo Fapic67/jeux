@@ -6,8 +6,9 @@ import { thumb } from './shape.js';
 import * as S from './scene.js';
 import * as N from './net.js';
 import * as A from './audio.js';
+import * as INTRO from './intro.js';
 
-export const APPV = 39;
+export const APPV = 40;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -59,7 +60,7 @@ function home() {
   <div class="card glass lens"><label class="field">${svg('user')}<input id="nm" maxlength="14" placeholder="Ton prénom" value="${esc(me)}" autocomplete="off"></label>
   ${last ? `<button class="btn main" data-a="resume">Reprendre la partie</button><button class="btn" data-a="create">Créer une partie</button>` : `<button class="btn main" data-a="create">Créer une partie</button>`}
   <label class="field code"><input id="cd" maxlength="7" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="join">Rejoindre</button></label>
-  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div></div></section>`;
+  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="intro" aria-label="Revoir l’introduction">${svg('film')}</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div></div></section>`;
   const q = new URLSearchParams(location.search).get('p'); if (q) $('#cd').value = N.cleanCode(q);
   lenses();
 }
@@ -255,7 +256,9 @@ function book() {
 
 /* ---- commandes ---- */
 const DO = {
-  enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); setTimeout(home, 420); },
+  enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); setTimeout(localStorage.gr_intro ? home : DO.intro, 420); },
+  /* une seule fois au premier Start, puis à la demande depuis l'accueil */
+  intro() { localStorage.gr_intro = '1'; scr = 'intro'; app.innerHTML = ''; INTRO.play().then(home); }, pass() { INTRO.skip(); },
   close, full: landscape, snd(b) { A.toggle(); b.innerHTML = svg(A.on ? 'sound' : 'mute'); }, snd2() { A.toggle(); DO.menu(); },
   create() { if (named()) enter(N.newCode(), { host: true }); }, join() { const c = N.cleanCode($('#cd').value); if (c.length !== 6) return toast('Le code a six caractères'); if (named()) enter(c); },
   solo() { me = $('#nm').value.trim() || me; enter('LOCAL', { host: true }); }, resume() { me = $('#nm').value.trim() || me; enter(localStorage.gr_room, { resume: true }); },
@@ -295,7 +298,8 @@ addEventListener('deviceorientation', e => {
   tilt(d[0] / .42, d[1] / .42);   // environ 24 degrés pour la course utile
 });
 /* bouton retour de l'appli Android : vrai = le jeu s'en est occupé */
-window.grBack = () => { if (over.classList.contains('on')) { if (!over.dataset.lock) close(); return true; } if (scr === 'title') return false; if (scr === 'home') { title(); return true; } scr === 'lobby' ? DO.leave() : DO.menu(); return true; };
+document.body.addEventListener('scare', () => scare());
+window.grBack = () => { if (INTRO.running()) { INTRO.skip(); return true; } if (over.classList.contains('on')) { if (!over.dataset.lock) close(); return true; } if (scr === 'title') return false; if (scr === 'home') { title(); return true; } scr === 'lobby' ? DO.leave() : DO.menu(); return true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.dataset.lock) close(); if (e.key === 'Enter' && e.target.id === 'cd') DO.join(); });
 addEventListener('resize', () => { if (scr === 'game') { S.insets(96, Math.min(276, innerWidth * .34)); hud(); } else lenses(); });
 function tapTile(x, y) { if (scr !== 'game' || !V || over.classList.contains('on')) return; const t = V.tiles[x + ',' + y]; if (t) info(t); }

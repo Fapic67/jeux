@@ -20,6 +20,8 @@ function clac(out, R, at, vol, f, r) { const s0 = at * R | 0, n = .03 * R | 0; f
 /* choix de l'utilisateur : les claquements (plateau, deux variantes) et le râle qui monte (attaque plein écran) */
 const clics = SEED => [2.5, (o, R) => { const r = rng(SEED); let t = .02, d = .15; while (t < 1.25) { clac(o, R, t, .55 + r() * .4, 1500 + r() * 900, r); t += d * (.85 + r() * .3); d = Math.max(.024, d * .87); } voix(o, R, 1.2, 1.25, { seed: SEED, f: [[0, 900], [.1, 1700], [.7, 1850], [1.25, 700]], amp: [[0, 0], [.05, 1], [.8, .9], [1.25, 0]], souffle: [[0, .4], [1.25, .7]], rape: [[0, .5], [1.25, 1]], bouche: [[0, .4], [.12, 1], [.8, .9], [1.25, .2]], taille: 1.1 }); }];
 export const CRIS = {
+  // l'introduction : des coups comme un SOS, faits du même claquement que les créatures
+  coups: [2.4, (o, R) => { const r = rng(17); [0, .16, .32, .66, 1, 1.34, 1.7, 1.86, 2.02].forEach(t => clac(o, R, t + .01, .9, 1150 + r() * 160, r)); }],
   clic1: clics(91), clic2: clics(57),
   // grondement dans le noir pendant .9 s, puis explosion : calé sur l'animation .scare
   rale: [2.35, (o, R) => voix(o, R, 0, 2.3, { seed: 21, f: [[0, 62], [.75, 92], [.88, 240], [1.02, 1000], [1.6, 1150], [2.3, 420]], amp: [[0, 0], [.1, .75], [.8, .85], [1, 1], [1.65, .95], [2.3, 0]], souffle: [[0, .75], [.8, .6], [1, .4], [2.3, .8]], rape: [[0, 1], [.85, .9], [1.1, .5], [2.3, 1]], bouche: [[0, .05], [.7, .35], [1, 1], [2.3, .2]], taille: .9, sat: 3.2 })],
