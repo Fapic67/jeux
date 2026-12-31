@@ -388,6 +388,8 @@ Edit the previous image. Keep absolutely everything identical: framing, caver, r
 
 ## Icône de l'appli (choix : « La gueule », proposition 3)
 
+Fait : `outils/icone-source.jpg`.
+
 Joindre la maquette de l'icône, puis le décor du géologue.
 ```
 Two images are attached. Image 1 is the COMPOSITION and COLOUR reference for an app icon. Image 2 is only the BRUSHWORK reference: do NOT copy its colours.
