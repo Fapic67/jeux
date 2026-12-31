@@ -7,7 +7,7 @@ import * as S from './scene.js';
 import * as N from './net.js';
 import * as A from './audio.js';
 
-export const APPV = 36;
+export const APPV = 37;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -19,7 +19,7 @@ let me = localStorage.gr_name || '';
 
 /* ---- outils d'écran ---- */
 /* l'horreur surgit en plein écran : à sa première apparition dans la partie, puis quand elle attrape quelqu'un */
-let scared = null;
+let scared = null, lastNow = -1;
 function scare() { const c = ART.url('cut-horror'); if (!c) return; document.querySelector('.scare')?.remove(); const e = document.createElement('div'); e.className = 'scare'; e.innerHTML = `<div><img src="${ART.url('sil-horror')}" alt=""><img class="p" src="${c}" alt=""></div>`; document.body.append(e); A.cry(1); A.buzz(260); S.rumble(3); setTimeout(() => e.remove(), 1250); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 function open(html, close = true) { over.innerHTML = html + (close ? `<button class="ico glass x" data-a="close" aria-label="Fermer">${svg('close')}</button>` : ''); over.dataset.lock = close ? '' : '1'; over.classList.add('on'); lenses(); }
@@ -145,7 +145,7 @@ function launch() {
 /* ---- partie : événements ---- */
 function start(c) {
   cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; document.body.className = ''; close();
-  G = newGame(c); V = G; S.clear(); S.wander(false); S.insets(70, Math.min(276, innerWidth * .34)); S.sync(G, G.turn); S.focus(0, 0, 11); app.innerHTML = '<div class="hud"></div>'; const had = events().length; merge(had > 0); if (!had) { A.sfx.turn(); say(`${WHO[cur(G).id].n} ouvre la marche`); } hud(); S.focus(cur(G).x, cur(G).y, 10.3);
+  G = newGame(c); V = G; S.clear(); S.wander(false); S.insets(96, Math.min(276, innerWidth * .34)); S.sync(G, G.turn); S.focus(0, 0, 11); app.innerHTML = '<div class="hud"></div>'; const had = events().length; merge(had > 0); if (!had) { A.sfx.turn(); say(`${WHO[cur(G).id].n} ouvre la marche`); } hud(); S.focus(cur(G).x, cur(G).y, 10.3);
 }
 function events() { const L = []; for (const [uid, d] of Object.entries(room.docs)) if (d.ev && d.ev.gid === gid) for (const j of d.ev.l) { const o = JSON.parse(j); L.push({ n: o.n, uid, own: !o.tk, e: o.e, k: uid + j }); } return sortEvents(L); }
 function merge(silent) {
@@ -217,12 +217,12 @@ function hud() {
     const by = {}; L.forEach(l => (by[l.a] ||= []).push(l)); const ap = `<span class="ap">${'<i></i>'.repeat(Math.max(0, s.ap))}${'<i class="u"></i>'.repeat(Math.max(0, 2 + (s.exerted ? 1 : 0) - s.ap - (s.lead ? 1 + (s.exerted ? 1 : 0) : 0)))}</span>`;
     dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}<div class="acts">${DOCK.filter(a => by[a]).map(a => `<button class="act ${mode === a ? 'on' : ''}" data-a="do" data-id="${a}">${svg(ACT[a][1])}${a === 'heal' && c.id === 'medecin' ? 'Soigner' : ACT[a][0]}${pips(Math.min(...by[a].map(l => l.cost)))}</button>`).join('')}${by.exert ? `<button class="act sp1" data-a="do" data-id="exert">${svg('exert')}Effort</button>` : ''}</div>${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
-  H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<button class="chip ${c && c.i === k.i ? 'now' : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>`; }).join('')}</div>
+  H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<button class="chip ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>`; }).join('')}</div>
   <div class="top glass lens"><span class="t ${left < 5 ? 'low' : ''}">${svg('lamp', 2)}${left}</span><div class="lampbar"><i style="width:${left / s.total * 100}%"></i></div><span>${svg('tiles', 2)}${stack}</span></div>
   ${card ? `<button class="hz glass" data-a="card" style="color:${TINT[card[1]]}">${svg(card[1], 2)}${card[0]}</button>` : ''}
   <div class="tr"><button class="ico glass" data-a="fit" aria-label="Voir toute la grotte">${svg('target')}</button><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
   <div class="log">${log.map(l => `<p>${esc(l)}</p>`).join('')}</div>${dock}`;
-  targets(mine ? L : []); lenses();
+  lastNow = c ? c.i : -1; targets(mine ? L : []); lenses();
 }
 function placing() {
   const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0 }; }
@@ -297,7 +297,7 @@ addEventListener('deviceorientation', e => {
 /* bouton retour de l'appli Android : vrai = le jeu s'en est occupé */
 window.grBack = () => { if (over.classList.contains('on')) { if (!over.dataset.lock) close(); return true; } if (scr === 'title') return false; if (scr === 'home') { title(); return true; } scr === 'lobby' ? DO.leave() : DO.menu(); return true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.dataset.lock) close(); if (e.key === 'Enter' && e.target.id === 'cd') DO.join(); });
-addEventListener('resize', () => { if (scr === 'game') { S.insets(70, Math.min(276, innerWidth * .34)); hud(); } else lenses(); });
+addEventListener('resize', () => { if (scr === 'game') { S.insets(96, Math.min(276, innerWidth * .34)); hud(); } else lenses(); });
 function tapTile(x, y) { if (scr !== 'game' || !V || over.classList.contains('on')) return; const t = V.tiles[x + ',' + y]; if (t) info(t); }
 
 S.init($('#gl'), { frame, tap: tapTile, cry: () => A.cry(.55) });
