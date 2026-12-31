@@ -1,0 +1,7 @@
+*.apk
+*.aab
+*.jks
+*.keystore
+*.zip
+node_modules/
+!telechargement/*.apk
