@@ -365,6 +365,8 @@ BACKGROUND: perfectly flat, uniform pure magenta (#FF00FF), also visible between
 
 ## Écran-titre (`titre-lampe.webp`, puis `titre-nuit.webp`)
 
+Fait : image de l'utilisateur ; la version lampe éteinte en est tirée par `outils/titre_nuit.py` (l'image 2 n'est plus nécessaire).
+
 Choix de l'utilisateur : très sombre, silhouette lointaine à gauche, uniquement des teintes orangées, titre à droite. Fond provisoire monté à partir du décor du géologue. Joindre la maquette, puis le décor du géologue. Une fois l'image 1 réussie, demander l'image 2 dans la même conversation : les deux sont superposées, la lampe s'éteint avec les lettres du titre.
 ```
 Two images are attached. Image 1 is the COMPOSITION and COLOUR reference: same framing, same position and size of the caver, same direction of the light, same orange palette. Ignore its text and button. Image 2 is only the BRUSHWORK reference: same hand-painted cave and brush strokes, but do NOT copy its colours.
