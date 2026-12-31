@@ -32,11 +32,11 @@ export function height(t, u, v, wx, wz, sd = sdf(t, u, v, wx, wz)) {
   const fl = 1 - ss(-.12, .1, sd);
   if (fl > 0) {
     if (t.type === 'flood') h -= .16 * fl * (1 - ss(.35, .75, Math.hypot(u, v)));
-    if (t.type === 'rough') h += fl * Math.pow(noise(wx * 7, wz * 7), 3) * .6 * (1 - ss(.6, .95, Math.max(Math.abs(u), Math.abs(v))));
+    if (t.type === 'rough') h += fl * Math.pow(noise(wx * 7, wz * 7), 3) * (sd === -.6 ? .3 : .6) * (1 - ss(.6, .95, Math.max(Math.abs(u), Math.abs(v))));
     if (t.a !== undefined) {
       const s = u * DX[t.a] + v * DY[t.a] + (noise(wx * 4, wz * 4) - .5) * .12;
       if (t.type === 'ledge') h -= .75 * (1 - ss(.07, .17, Math.abs(s)));
-      if (t.type === 'slide') h += .34 * ss(-.95, -.05, s) * (1 - ss(-.04, .22, s));
+      if (t.type === 'slide') h += (sd === -.6 ? .2 : .34) * ss(-.95, -.05, s) * (1 - ss(-.04, .22, s));
     }
   }
   return h;
@@ -45,7 +45,7 @@ const FLOOR = { plain: [58, 84, 108], start: [74, 100, 122], flood: [44, 92, 122
 const GLOW = { gas: [96, 200, 90], horror: [190, 34, 40], exit: [255, 226, 160], cave: [120, 104, 84] };
 
 /* Tuile peinte vue de dessus, lumière comprise. Une image art/tile-<type>-<forme>.webp la remplace entièrement (dessinée flèche/ouverture vers le haut, forme X T I L U). */
-export function paint(t, px) {
+export function paint(t, px, flat) {
   const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), full = ART.img['tile-' + t.type + '-' + t.sh];
   if (full) { g.translate(px / 2, px / 2); g.rotate((t.r || 0) * Math.PI / 2); g.drawImage(full, -px / 2, -px / 2, px, px); g.setTransform(1, 0, 0, 1, 0, 0); if (t.flooded) { g.fillStyle = 'rgba(40,160,220,.4)'; g.fillRect(0, 0, px, px); } return c; }
   const im = g.createImageData(px, px), D = im.data, X = (t.x || 0) * 2, Z = (t.y || 0) * 2, H = new Float32Array(px * px), Q = new Float32Array(px * px);
@@ -53,7 +53,7 @@ export function paint(t, px) {
   // même sol pour tous : teinté selon le type, tourné selon la place pour ne pas se répéter
   const TI = ART.img['floor-' + t.type] ? [1, 1, 1] : F.map((v, i) => .5 + .5 * Math.min(2.2, v / FLOOR.plain[i])), rq = Math.floor(hash(t.x || 0, (t.y || 0) + 50) * 4), M = px - 1;
   const FQ = (i, j) => 4 * (rq === 0 ? j * px + i : rq === 1 ? i * px + M - j : rq === 2 ? (M - j) * px + M - i : (M - i) * px + j);
-  for (let j = 0, k = 0; j < px; j++) for (let i = 0; i < px; i++, k++) { const u = (i + .5) * e - 1, v = (j + .5) * e - 1, sd = Q[k] = sdf(t, u, v, X + u, Z + v); H[k] = height(t, u, v, X + u, Z + v, sd); }
+  for (let j = 0, k = 0; j < px; j++) for (let i = 0; i < px; i++, k++) { const u = (i + .5) * e - 1, v = (j + .5) * e - 1, sd = Q[k] = flat ? -.6 : sdf(t, u, v, X + u, Z + v); H[k] = height(t, u, v, X + u, Z + v, sd); }
   for (let j = 0, p = 0, q = 0; j < px; j++) for (let i = 0; i < px; i++, p += 4, q++) {
     const u = (i + .5) * e - 1, v = (j + .5) * e - 1, wx = X + u, wz = Z + v, sd = Q[q], rad = Math.hypot(u, v);
     const n = fbm(wx * 3.1, wz * 3.1), n2 = noise(wx * 15, wz * 15), fl = 1 - ss(-.03, .07, sd), k = .7 + n * .75 + (n2 - .5) * .26;
@@ -64,7 +64,7 @@ export function paint(t, px) {
     if (WA) { const z = 1 - up * .8; wr = WA[p] * z; wg = WA[p + 1] * z; wb = WA[p + 2] * z; }
     r = r * fl + wr * (1 - fl); gg = gg * fl + wg * (1 - fl); b = b * fl + wb * (1 - fl);
     if (t.type === 'cave' && fl > .3 && Math.abs(noise(wx * 3.6 + 20, wz * 3.6) - .5) < .025) { r *= .35; gg *= .35; b *= .35; }
-    const h = H[q], hx = H[i < px - 1 ? q + 1 : q], hz = H[j < px - 1 ? q + px : q], l = Math.max(.22, Math.min(1.9, 1 + (hx + hz - 2 * h) / e * .4)) * (FA ? 1.12 - rad * .14 : 1.4 - rad * .42), sh = 1 - .5 * Math.exp(-Math.pow((sd + .05) * 11, 2)); // ombre portée au pied des parois
+    const h = H[q], hx = H[i < px - 1 ? q + 1 : q], hz = H[j < px - 1 ? q + px : q], l = Math.max(.22, Math.min(flat ? 1.4 : 1.9, 1 + (hx + hz - 2 * h) / e * .4)) * (FA ? 1.12 - rad * .14 : 1.4 - rad * .42), sh = 1 - .5 * Math.exp(-Math.pow((sd + .05) * 11, 2)); // ombre portée au pied des parois
     r *= l * sh; gg *= l * sh; b *= l * sh;
     const veins = Math.exp(-sd * sd * 90) * ss(.52, .8, noise(wx * 2.7 + 70, wz * 2.7 + 20)); r += G[0] * veins * .8; gg += G[1] * veins * .8; b += G[2] * veins * .8;
     if (t.type === 'flood') { const lim = t.flooded ? 1.3 : .62, w = (1 - ss(lim - .16, lim + .08, rad + (n - .5) * .35)) * fl * (t.flooded ? .86 : .74), rip = .82 + .3 * Math.pow(Math.abs(Math.sin(rad * 13 + n * 5)), 6); r += (30 * rip - r) * w; gg += (132 * rip - gg) * w; b += (186 * rip - b) * w; }
@@ -81,7 +81,7 @@ export function paint(t, px) {
    Image de largeur w ; centre du sol à (w / 2, (RISE + .25) * w). */
 export const RISE = .17, THICK = .1;
 export function iso(t, w) {
-  const N = Math.round(w * .62), top = paint(t, N), T = top.getContext('2d').getImageData(0, 0, N, N).data, H = top.H, c = document.createElement('canvas'), h = Math.ceil(w * (RISE + .5 + THICK));
+  const N = Math.round(w * .62), flat = !!(ART.img['wall-high'] && ART.img['wall-low']), top = paint(t, N, flat), T = top.getContext('2d').getImageData(0, 0, N, N).data, H = top.H, c = document.createElement('canvas'), h = Math.ceil(w * (RISE + .5 + THICK));
   c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), D = im.data, y0 = RISE * w, th = THICK * w, SL = ART.pixels('side-l', N, 32), SR = ART.pixels('side-r', N, 32);
   const col = (x, a, b, r, gg, bl, z0, z1) => { a = Math.max(0, Math.round(a)); b = Math.min(h - 1, Math.round(b)); for (let q = x; q < x + 2 && q < w; q++) for (let y = a, p = (a * w + q) * 4; y <= b; y++, p += w * 4) { const k = z0 + (z1 - z0) * (b > a ? (y - a) / (b - a) : 0); D[p] = r * k; D[p + 1] = gg * k; D[p + 2] = bl * k; D[p + 3] = 255; } };
   for (let s = 0; s < 2 * N - 1; s++) for (let j = Math.max(0, s - N + 1); j <= Math.min(s, N - 1); j++) {
@@ -91,7 +91,19 @@ export function iso(t, w) {
     if (i === N - 1 || j === N - 1) { if (SL && SR) { const S = j === N - 1 ? SL : SR, m = j === N - 1 ? i : j; for (let z = 0; z < 32; z++) { const a = (z * N + m) * 4; col(Math.min(w - 2, x), y + 1 + z * th / 32, y + 1 + (z + 1) * th / 32, S[a], S[a + 1], S[a + 2], .92, .92); } continue; }
       const n = .55 + noise(i * .09 + (t.x || 0) * 7, j * .09 + (t.y || 0) * 5) * .7, f = j === N - 1 ? 1.15 : .7; col(Math.min(w - 2, x), y + 1, y + th * (.8 + n * .22), 34 * n, 46 * n, 60 * n, f, f * .25); }
   }
-  g.putImageData(im, 0, 0); return c;
+  g.putImageData(im, 0, 0); if (flat) walls(g, t, w); return c;
+}
+/* Parois peintes (outils/parois.py) sur les côtés fermés : hautes au fond (nord, ouest), basses devant (sud, est), en miroir pour nord et est. */
+function walls(g, t, w) {
+  const k = w / 1000, cy = (RISE + .25) * w, G = GLOW[t.type] || (t.type === 'flood' ? [40, 150, 200] : null);
+  const put = (d, inn = 0) => {
+    const high = d === 0 || d === 3, i = ART.img[high ? 'wall-high' : 'wall-low'], x = -20 * k + inn * w / 2, y = cy + (high ? -440 : -130) * k + (high ? 1 : -1) * inn * w / 4;
+    const draw = () => g.drawImage(i, x, y, 640 * k, 640 * k * i.height / i.width);
+    g.save(); if (d === 0 || d === 1) { g.translate(w, 0); g.scale(-1, 1); }
+    g.save(); g.beginPath(); g.moveTo(0, cy); g.lineTo(w / 2, cy - w / 4); g.lineTo(w, cy); g.lineTo(w / 2, cy + w / 4); g.clip(); g.globalCompositeOperation = 'source-atop'; g.shadowColor = 'rgba(0,4,8,.85)'; g.shadowBlur = 34 * k; g.shadowOffsetY = 10 * k; draw(); if (G) { g.shadowColor = `rgba(${G},.75)`; g.shadowBlur = 60 * k; draw(); }
+    g.restore(); draw(); g.restore();
+  };
+  for (const d of [3, 0, 1, 2]) if (!t.o[d]) { const back = d === 0 || d === 3; if (t.type !== 'squeeze') put(d); else if (back) { put(d); put(d, .25); } else { put(d, .1); put(d); } }   // passage étroit : parois resserrées
 }
 const cache = {};
 /* vignette isométrique d'une tuile de la pioche tournée de r quarts de tour */

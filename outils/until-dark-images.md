@@ -209,6 +209,8 @@ Tuile de base faite (`python3 outils/tuile_iso.py image.jpg`, écrit `floor-plai
 
 ## Parois rocheuses isométriques (côtés fermés)
 
+Fait : `python3 outils/parois.py image.jpg` écrit `wall-high` et `wall-low`, posées par `walls()` dans `until-dark/shape.js`.
+
 Joindre `outils/gabarit-parois-iso.png` puis la tuile de base. Paroi haute = bord haut gauche, muret = bord bas gauche ; l'appli les retourne en miroir pour les deux autres bords.
 ```
 Two images are attached. Image 1 is the GEOMETRY TEMPLATE: two separate isometric blocks on a magenta background, a tall wall (upper left) and a low wall (lower right). Image 2 is the finished floor tile of the same game: match its hand-painted style, colours, light and level of detail exactly.
