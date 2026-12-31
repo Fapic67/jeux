@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 40;
+export const APPV = 41;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -51,7 +51,7 @@ const logo = () => { const [a, b] = NAME.split(' '); return `<h1 aria-label="${N
 /* écran-titre : deux images superposées, lampe éteinte et lampe allumée ; la lampe meurt avec la dernière lettre */
 function title() {
   scr = 'title'; document.body.className = 'inmenu'; tgs.innerHTML = '';
-  app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button></div></section>`;
+  app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button><button class="btn vid" data-a="intro">${svg('film')}Intro</button></div></section>`;
 }
 function home() {
   scr = 'home'; document.body.className = 'inmenu'; tgs.innerHTML = ''; S.insets(0, 0); S.wander(true); showcase();
@@ -60,7 +60,7 @@ function home() {
   <div class="card glass lens"><label class="field">${svg('user')}<input id="nm" maxlength="14" placeholder="Ton prénom" value="${esc(me)}" autocomplete="off"></label>
   ${last ? `<button class="btn main" data-a="resume">Reprendre la partie</button><button class="btn" data-a="create">Créer une partie</button>` : `<button class="btn main" data-a="create">Créer une partie</button>`}
   <label class="field code"><input id="cd" maxlength="7" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="join">Rejoindre</button></label>
-  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="intro" aria-label="Revoir l’introduction">${svg('film')}</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div></div></section>`;
+  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div></div></section>`;
   const q = new URLSearchParams(location.search).get('p'); if (q) $('#cd').value = N.cleanCode(q);
   lenses();
 }
@@ -256,9 +256,9 @@ function book() {
 
 /* ---- commandes ---- */
 const DO = {
-  enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); setTimeout(localStorage.gr_intro ? home : DO.intro, 420); },
-  /* une seule fois au premier Start, puis à la demande depuis l'accueil */
-  intro() { localStorage.gr_intro = '1'; scr = 'intro'; app.innerHTML = ''; INTRO.play().then(home); }, pass() { INTRO.skip(); },
+  enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); setTimeout(home, 420); },
+  /* seulement depuis le bouton de l'écran-titre, où elle ramène (choix de l'utilisateur) */
+  intro() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); scr = 'intro'; app.innerHTML = ''; INTRO.play().then(title); }, pass() { INTRO.skip(); },
   close, full: landscape, snd(b) { A.toggle(); b.innerHTML = svg(A.on ? 'sound' : 'mute'); }, snd2() { A.toggle(); DO.menu(); },
   create() { if (named()) enter(N.newCode(), { host: true }); }, join() { const c = N.cleanCode($('#cd').value); if (c.length !== 6) return toast('Le code a six caractères'); if (named()) enter(c); },
   solo() { me = $('#nm').value.trim() || me; enter('LOCAL', { host: true }); }, resume() { me = $('#nm').value.trim() || me; enter(localStorage.gr_room, { resume: true }); },
