@@ -7,7 +7,7 @@ import * as S from './scene.js';
 import * as N from './net.js';
 import * as A from './audio.js';
 
-export const APPV = 30;
+export const APPV = 31;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -18,6 +18,9 @@ let room = null, code = '', scr = 'home', G = null, V = null, gid = null, cfg = 
 let me = localStorage.gr_name || '';
 
 /* ---- outils d'écran ---- */
+/* l'horreur surgit en plein écran : à sa première apparition dans la partie, puis quand elle attrape quelqu'un */
+let scared = null;
+function scare() { const c = ART.url('cut-horror'); if (!c) return; document.querySelector('.scare')?.remove(); const e = document.createElement('div'); e.className = 'scare'; e.innerHTML = `<div><img src="${ART.url('sil-horror')}" alt=""><img class="p" src="${c}" alt=""></div>`; document.body.append(e); A.buzz(260); S.rumble(3); setTimeout(() => e.remove(), 1250); }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
 function open(html, close = true) { over.innerHTML = html + (close ? `<button class="ico glass x" data-a="close" aria-label="Fermer">${svg('close')}</button>` : ''); over.dataset.lock = close ? '' : '1'; over.classList.add('on'); lenses(); }
 function close() { over.classList.remove('on'); over.innerHTML = ''; }
@@ -176,7 +179,7 @@ async function play() {
       case 'move': A.sfx.step(); S.focus(c.x, c.y); ms = 330; break;
       case 'dice': A.sfx.dice(); say(`${cn(V, f.who)} · ${WHY[f.why]} : ${f.v}${f.bonus ? ' + 1' : ''}, ${f.ok ? 'réussi' : 'raté'}`); el = layer(`<div class="dice ${f.ok ? 'ok' : 'ko'}"><div class="d glass">${die(f.v)}</div><p>${cn(V, f.who)} · ${WHY[f.why]}${f.bonus ? ' (+1)' : ''}</p></div>`); setTimeout(() => f.ok ? A.sfx.good() : A.sfx.bad(), 560); ms = 1350; break;
       case 'card': { const x2 = f.k.endsWith('2'), k = x2 ? f.k.slice(0, -1) : f.k, d = CARD[k], u = ART.url('card-' + k); A.sfx.card(); A.buzz([30, 40, 60]); S.fit(V); say(`Danger : ${d[0]}${x2 ? ' ×2' : ''}`); el = layer(`<div class="hcard glass" style="--c:${TINT[d[1]] || '#ffd58a'}">${u ? `<img src="${u}" alt="">` : svg(d[1], 1.4)}<h2>${d[0]}${x2 ? ' <b>×2</b>' : ''}</h2><p>${d[2]}</p></div>`); if (k === 'tremor') { S.rumble(3); A.sfx.rumble(); } document.body.classList.toggle('dark', k === 'out' || V.out); ms = 2300; break; }
-      case 'hurt': A.sfx.hurt(); A.buzz(90); S.focus(c.x, c.y); S.flash(c.x, c.y, 0xff3a2a); S.rumble(1.2); say(c.hp ? `${cn(V, f.who)} perd ${f.n} (${HURT[f.why]})` : `${cn(V, f.who)} tombe, inconscient${fe(V, f.who)}`); el = document.createElement('div'); el.className = 'hurtv'; document.body.append(el); ms = 850; break;
+      case 'hurt': if (f.why === 'horror') { A.sfx.horror(); scare(); } A.sfx.hurt(); A.buzz(90); S.focus(c.x, c.y); S.flash(c.x, c.y, 0xff3a2a); S.rumble(1.2); say(c.hp ? `${cn(V, f.who)} perd ${f.n} (${HURT[f.why]})` : `${cn(V, f.who)} tombe, inconscient${fe(V, f.who)}`); el = document.createElement('div'); el.className = 'hurtv'; document.body.append(el); ms = 850; break;
       case 'guard': say(`${cn(V, f.who)} est protégé${fe(V, f.who)} par le garde du corps`); ms = 500; break;
       case 'heal': A.sfx.good(); S.flash(c.x, c.y, 0x8fffc0); say(`${cn(V, f.by)} soigne ${f.by === f.who ? 'ses plaies' : cn(V, f.who)}`); ms = 600; break;
       case 'dig': A.sfx.stone(); say('Éboulis dégagé'); ms = 500; break; case 'rope': A.sfx.good(); say('Corde posée'); ms = 500; break;
@@ -186,7 +189,7 @@ async function play() {
       case 'lead': say(`${cn(V, f.by)} donne un ordre à ${cn(V, f.who)}`); S.focus(c.x, c.y); ms = 450; break;
       case 'flood': A.sfx.water(); ms = 1100; break; case 'gas': A.sfx.gas(); ms = 1300; break;
       case 'cavein': A.sfx.rumble(); S.rumble(3); f.hit.forEach(h => S.flash(h.x, h.y, 0xd9b98a)); say(`Éboulement sur le ${f.v} : ${f.hit.length || 'aucune'} tuile${f.hit.length > 1 ? 's' : ''}`); el = layer(`<div class="dice"><div class="d glass">${die(f.v)}</div><p>${f.hit.length ? f.hit.length + (f.hit.length > 1 ? ' tuiles s’effondrent' : ' tuile s’effondre') : 'Rien ne s’effondre'}</p></div>`); ms = 1500; break;
-      case 'horrors': S.fit(V); ms = 400; break; case 'horrorNew': A.sfx.horror(); S.focus(f.x, f.y); S.flash(f.x, f.y, 0xff2a1a); say('Une horreur sort de sa tanière'); ms = 1300; break;
+      case 'horrors': S.fit(V); ms = 400; break; case 'horrorNew': A.sfx.horror(); if (scared !== gid) { scared = gid; scare(); } S.focus(f.x, f.y); S.flash(f.x, f.y, 0xff2a1a); say('Une horreur sort de sa tanière'); ms = 1500; break;
       case 'horrorMove': S.focus(f.x, f.y); ms = 520; break; case 'horrorGone': say('Une horreur perd la trace'); ms = 300; break;
       case 'dead': A.sfx.horror(); A.buzz(300); say(`${cn(V, f.who)} disparaît dans le noir`); ms = 1000; break; case 'discard': say(`${TILE[f.tile.type][0]} défaussée`); ms = 300; break;
       case 'turn': takeover = false; S.focus(c.x, c.y, 10.3); if (owner(c) === room.uid) { A.sfx.turn(); A.buzz([20, 50, 20]); } ms = 380; break;

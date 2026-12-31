@@ -53,10 +53,20 @@ export function sync(s, active) {
   st = s; act = active; const at = {}, seen = {}; for (const c of s.cavers) if (!c.dead && !c.dive) (at[c.x + ',' + c.y] ||= []).push(c);
   for (const k in at) at[k].forEach((c, i, L) => { seen[c.id] = 1; const n = L.length, a = -Math.PI / 4 + i / n * 2 * Math.PI, r = n === 1 ? 0 : n < 4 ? .19 : .24, to = [c.x + .05 + Math.cos(a) * r, c.y + .05 + Math.sin(a) * r], p = pawns[c.id] ||= { p: [...to] }; Object.assign(p, { to, c, act: p.act || 0 }); });
   for (const id in pawns) if (!seen[id]) delete pawns[id];
-  const hs = {}; for (const h of s.horrors) { hs[h.id] = 1; const to = [h.x - .08, h.y - .08]; (horrors[h.id] ||= { p: [...to], k: 0 }).to = to; } for (const id in horrors) if (!hs[id]) delete horrors[id];
+  const hs = {}; for (const h of s.horrors) { hs[h.id] = 1; const to = [h.x - .08, h.y - .08]; (horrors[h.id] ||= { p: [...to], k: 0, kind: (h.id - 1) % 3 }).to = to; } for (const id in horrors) if (!hs[id]) delete horrors[id];
 }
 export function pose(id) { if (pawns[id]) pawns[id].act = performance.now() + 1100; }
 export function drop(x, y) { falls[x + ',' + y] = 1; }
+/* l'horreur : sort de l'ombre (silhouette noire puis image), respire par saccades, tourne vers l'endroit où elle va ; trois allures : accroupie, debout, bras levés ; celles qui sont debout passent de l'une à l'autre (mêmes jambes sur les deux images) */
+function creature(h, u, s) {
+  const cy = (s / 6.5 + h.kind * .4) % 1, roar = h.kind === 1 ? cy > .74 : cy < .62, n = h.kind && ART.img['pawn-horror3'] ? (roar ? 'horror3' : 'horror2') : 'horror', jolt = h.kind ? Math.max(0, 1 - Math.min(Math.abs(cy - (h.kind === 1 ? .74 : .62)), h.kind === 1 ? 1 - cy : cy) * 40) : 0, i = ART.img['pawn-' + n] || beast(), si = ART.img['sil-' + n], pic = !!ART.img['pawn-horror'], k = h.k, hh = u * (!pic ? .85 : h.kind ? .98 : .64) * (.86 + .14 * k), w = hh * i.width / i.height, [X, Y] = project(...h.p);
+  const dx = h.to[0] - h.p[0] - (h.to[1] - h.p[1]); if (Math.abs(dx) > .05) h.f = dx < 0 ? -1 : 1;
+  const go = Math.min(1, Math.hypot(h.to[0] - h.p[0], h.to[1] - h.p[1]) * 3), q = s * 2.3 + h.p[0], tw = Math.max(0, Math.sin(s * .9 + h.p[1] * 2) - .93) * 14;
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(X, Y, u * (h.kind ? .25 : .34), u * .1, 0, 0, 7); g.fill();
+  g.save(); g.translate(X + Math.sin(s * 61) * tw * u * .008, Y + u * .05 - Math.abs(Math.sin(s * 9)) * go * u * .05); g.scale(h.f || 1, 1); g.rotate(Math.sin(s * 9) * .05 * go + Math.sin(s * 53) * tw * .02); if (n === 'horror3') g.translate(w * -.008, 0); g.scale(1 + jolt * .03, 1 - jolt * .06 + Math.sin(q) * .012 + Math.max(0, Math.sin(q * 2.1)) * .01);
+  const al = g.globalAlpha; if (si && k < .98) { g.globalAlpha = al * Math.min(1, k * 4); g.drawImage(si, -w / 2, -hh, w, hh); }
+  g.globalAlpha = al * (si ? Math.max(0, Math.min(1, (k - .45) * 2)) : 1); g.drawImage(i, -w / 2, -hh, w, hh); g.restore();
+}
 export function rumble(v = 1) { shake = Math.max(shake, v); }
 export function flash(x, y, c) { fl.push({ x, y, c: rgbOf(c), k: 1 }); }
 export function setGhost(t) { ghost = t; }
@@ -100,7 +110,7 @@ function tick(t) {
       if (t.type === 'exit') lit.push([t.x, t.y, 1.5, .95, '255,226,165']); if (t.type === 'horror') lit.push([t.x, t.y, .7, .3 + Math.sin(s * 1.7 + t.y) * .12, '255,45,40']); if (t.type === 'gas' && st.gas) lit.push([t.x, t.y, .85, .62 + Math.sin(s * 1.3 + t.x) * .12, '125,230,95']); if (t.flooded) lit.push([t.x, t.y, .8, .32, '70,190,255']); }
   }
   for (const id in pawns) { const p = pawns[id], on = p.c.i === act; p.go = Math.min(1, Math.hypot(p.to[0] - p.p[0], p.to[1] - p.p[1]) * 5); if (Math.abs(p.to[0] - p.p[0] - p.to[1] + p.p[1]) > .08) p.flip = p.to[0] - p.p[0] < p.to[1] - p.p[1]; mix(p.p, p.to, k * 1.3); if (p.c.hp) lit.push([p.p[0] - .2, p.p[1] - .2, on ? 1.5 : 1.05, on ? 1 : .7, '255,206,140']); }
-  for (const h of Object.values(horrors)) { mix(h.p, h.to, k * .8); h.k += (1 - h.k) * k * .7; lit.push([h.p[0], h.p[1] - .1, 1, .8, '255,50,36']); }
+  for (const h of Object.values(horrors)) { mix(h.p, h.to, k * .8); h.k += (1 - h.k) * k * .7; lit.push([h.p[0], h.p[1] - .1, 1, .5, '255,70,40']); }
   // obscurité percée par les lampes
   dg.setTransform(1, 0, 0, 1, 0, 0); dg.globalCompositeOperation = 'source-over'; dg.clearRect(0, 0, dark.width, dark.height); dg.fillStyle = st && st.out ? 'rgba(0,2,5,.86)' : drift ? 'rgba(2,7,14,.2)' : 'rgba(2,7,14,.36)'; dg.fillRect(0, 0, dark.width, dark.height); dg.globalCompositeOperation = 'destination-out';
   for (const [x, y, r, a] of lit) { const R = r * u * 3 / 4, V = R * .6; dg.globalAlpha = Math.min(1, a); dg.drawImage(glow('0,0,0'), sx(x, y) / 4 - R / 2, sy(x, y) / 4 - V / 2, R, V); dg.drawImage(glow('0,0,0'), sx(x, y) / 4 - R / 2, sy(x, y) / 4 - V / 2, R, V); } dg.globalAlpha = 1;
@@ -112,7 +122,7 @@ function tick(t) {
     for (const b in st.blasts) { const [p, a] = b.split('|'), [x, y] = p.split(',').map(Number); tk(token('dynamite', true), ...project(x + (a === 'h' ? .5 : 0), y + (a === 'v' ? .5 : 0)), Math.max(17, u * .22)); }
   }
   for (const q of slots) { const a = .55 + Math.sin(s * 3) * .25, w = u * (q.tile ? .9 : .86); g.strokeStyle = `rgba(150,218,255,${a})`; g.lineWidth = q.tile ? 2.5 : 1.6; g.setLineDash(q.tile ? [] : [7, 7]); diamond(q.x, q.y, w / u); if (!q.tile) { g.fillStyle = 'rgba(80,160,210,.09)'; g.fill(); } g.stroke(); } g.setLineDash([]);
-  const men = [...Object.values(pawns).map(p => [p.p[0] + p.p[1], () => man(p, u, s)]), ...Object.values(horrors).map(h => [h.p[0] + h.p[1], () => { const i = beast(), hh = u * .85 * h.k, [X, Y] = project(...h.p); g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(X, Y, u * .24, u * .1, 0, 0, 7); g.fill(); g.drawImage(i, X - hh * i.width / i.height / 2, Y - hh + u * .03, hh * i.width / i.height, hh); }])]; men.sort((a, b) => a[0] - b[0]).forEach(m => m[1]());
+  const men = [...Object.values(pawns).map(p => [p.p[0] + p.p[1], () => man(p, u, s)]), ...Object.values(horrors).map(h => [h.p[0] + h.p[1], () => creature(h, u, s)])]; men.sort((a, b) => a[0] - b[0]).forEach(m => m[1]());
   g.globalCompositeOperation = 'lighter'; for (const f of [...fl]) { f.k -= dt * 1.4; if (f.k <= 0) { fl.splice(fl.indexOf(f), 1); continue; } g.globalAlpha = f.k; spr(glow(f.c), ...project(f.x, f.y), u * (1.6 + (1 - f.k) * 1.4)); }
   for (const d of dust) { g.globalAlpha = .1 + .12 * Math.sin(s * d[2] + d[3]); if (g.globalAlpha > 0) spr(glow('150,210,255'), ((d[0] + s * .004 * d[2] - cx * .03) % 1 + 1) % 1 * W, ((d[1] + Math.sin(s * .1 + d[3]) * .03 - cy * .03) % 1 + 1) % 1 * H, 5 * d[2] + 2); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   onFrame && onFrame();

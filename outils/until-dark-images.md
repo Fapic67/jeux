@@ -345,6 +345,8 @@ BACKGROUND: perfectly flat, uniform pure GREEN (#00FF00), also visible between t
 ```
 
 - Horreur (remplace H1) : dans l'esprit des créatures cavernicoles de The Descent (choix de l'utilisateur), mais dessin original, sans reprendre celles du film. Fond magenta, clé prévue `pawn-horror`.
+
+  Fait : trois images de la même créature (accroupie, debout, bras levés) : `pawn-horror`, `pawn-horror2`, `pawn-horror3`, plus `cut-horror` pour l’attaque plein écran.
 ```
 The attached image is the STYLE REFERENCE only: copy its hand-painted brush strokes, light, line and level of finish. Do not copy the person, create a monster.
 
