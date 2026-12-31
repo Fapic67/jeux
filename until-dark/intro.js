@@ -29,7 +29,7 @@ const q = (s, c) => s.querySelector(c);
 
 async function run() {
   // 1. épigraphe
-  let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Gravé à l’entrée du gouffre de Valnoir</small></p>', 0); A.sfx.hit(); fade(q(s, '.epi'), [[0, 0], [.22, 1], [.85, 1], [1, 0]], 4000); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 4000, 'linear'); await wait(3900);
+  let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Gravé à l’entrée du gouffre de Valnoir</small></p>', 0); A.sfx.hit(); fade(q(s, '.epi'), [[0, 0], [.14, 1], [.9, 1], [1, 0]], 7000); pan(q(s, '.epi'), 'scale(1)', 'scale(1.06)', 7000, 'linear'); await wait(6900);
 
   // 2. la première équipe : du spéléologue vers toute la caverne, puis la lampe meurt
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1200, 'bis'); const cam = q(s, '.cam'); cam.style.transformOrigin = '31% 52%'; pan(cam, 'scale(2.7)', 'scale(1.06)', 9800);
@@ -47,8 +47,8 @@ async function run() {
   for (let i = 0; i < TEAM.length; i++) {
     const [id, tx, x, y] = TEAM[i], left = i % 2, low = id === 'eclaireur', H = low ? 175 : 265, im = ART.img['cut-' + id], W = H * (im ? im.width / im.height : .45);
     s = shot(`<div class="bgd">${img('bg-geologue')}</div><div class="fig" style="left:${left ? 30 : 70}vw;top:44vh">${img('cut-' + id, `height:${H}vh;margin:${-y / 100 * H}vh 0 0 ${-x / 100 * W}vh`)}</div><p class="nom" style="${left ? `left:${id === 'ingenieur' ? 64 : 58}vw` : 'right:56vw;text-align:right'};--c:${WHO[id].c}"><b>${WHO[id].n}</b>${tx}</p>`, 0, 'bis');
-    const d = left ? 1 : -1; pan(q(s, '.bgd'), `scale(1.4) translateX(${2.5 * d}%)`, `scale(1.46) translateX(${-2.5 * d}%)`, 1900, 'linear'); pan(q(s, '.fig'), `translateX(${-7 * d}vh) scale(1)`, `translateX(${2 * d}vh) scale(1.09)`, 1900, 'cubic-bezier(.1,.7,.3,1)'); pan(q(s, '.nom'), `translateX(${5 * d}vh)`, 'none', 1900, 'cubic-bezier(.1,.7,.3,1)');
-    fade(s, [[0, .2], [.1, 1], [1, 1]], 900); A.sfx[i % 4 ? 'step' : 'hit'](); await wait(1340);
+    const d = left ? 1 : -1; pan(q(s, '.bgd'), `scale(1.4) translateX(${2.5 * d}%)`, `scale(1.46) translateX(${-2.5 * d}%)`, 3600, 'linear'); pan(q(s, '.fig'), `translateX(${-7 * d}vh) scale(1)`, `translateX(${2 * d}vh) scale(1.1)`, 3600, 'cubic-bezier(.1,.6,.4,1)'); pan(q(s, '.nom'), `translateX(${5 * d}vh)`, 'none', 1900, 'cubic-bezier(.1,.7,.3,1)');
+    fade(s, [[0, .2], [.1, 1], [1, 1]], 900); A.sfx[i % 4 ? 'step' : 'hit'](); await wait(3200);
   }
 
   // 5. la descente : l'équipe à contre-jour, puis la voûte s'effondre
@@ -75,6 +75,8 @@ export async function play() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
   await Promise.race([Promise.all(keys.map(k => { const i = new Image(); i.src = art(k); return i.decode().catch(() => {}); })), new Promise(ok => setTimeout(ok, 3500)), end]);
+  await Promise.race([Promise.all([document.fonts.load('20px Elite'), A.ready('coups')]), new Promise(ok => setTimeout(ok, 2500)), end]);   // au lancement : police et premiers sons
+  if (A.locked()) { const h = el('son', 'Touche l’écran pour le son'); r.append(h); addEventListener('pointerdown', () => h.remove(), { once: true }); }   // navigateur : pas de son avant un premier geste
   await Promise.race([run().catch(e => console.warn('intro', e)), end]);
   timers.forEach(clearTimeout); timers = []; typing++; root = null; over = null; document.querySelector('.scare')?.remove(); A.hush(); r.classList.add('bye'); setTimeout(() => r.remove(), 600);
 }

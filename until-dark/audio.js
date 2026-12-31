@@ -17,6 +17,9 @@ async function prepare() {
   (function drip() { setTimeout(() => { if (!document.hidden) play('drop', .85 + Math.random() * .6, .4 + Math.random() * .6); drip(); }, 1800 + Math.random() * 5200); })();
 }
 function play(k, rate = 1, vol = 1) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(); }
+export const locked = () => !!C && on && C.state !== 'running';
+/* attend qu'un son soit fabriqué */
+export async function ready(k) { while (C && on && !BUF[k]) await new Promise(r => setTimeout(r, 40)); }
 /* coupe les sons en cours (introduction passée) */
 export function hush() { for (const s of live) try { s.stop(); } catch {} live.clear(); }
 

@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 41;
+export const APPV = 42;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -60,7 +60,8 @@ function home() {
   <div class="card glass lens"><label class="field">${svg('user')}<input id="nm" maxlength="14" placeholder="Ton prénom" value="${esc(me)}" autocomplete="off"></label>
   ${last ? `<button class="btn main" data-a="resume">Reprendre la partie</button><button class="btn" data-a="create">Créer une partie</button>` : `<button class="btn main" data-a="create">Créer une partie</button>`}
   <label class="field code"><input id="cd" maxlength="7" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="join">Rejoindre</button></label>
-  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div></div></section>`;
+  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div>
+  <button class="tog" role="switch" aria-checked="${localStorage.gr_nointro !== '1'}" data-a="autointro">${svg('film')}<span>Intro au lancement</span><i></i></button></div></section>`;
   const q = new URLSearchParams(location.search).get('p'); if (q) $('#cd').value = N.cleanCode(q);
   lenses();
 }
@@ -257,8 +258,9 @@ function book() {
 /* ---- commandes ---- */
 const DO = {
   enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); setTimeout(home, 420); },
-  /* seulement depuis le bouton de l'écran-titre, où elle ramène (choix de l'utilisateur) */
+  /* au lancement de l'application (boot), et par le bouton de l'écran-titre ; elle ramène toujours à l'écran-titre */
   intro() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); scr = 'intro'; app.innerHTML = ''; INTRO.play().then(title); }, pass() { INTRO.skip(); },
+  autointro(b) { const off = localStorage.gr_nointro !== '1'; if (off) localStorage.gr_nointro = '1'; else delete localStorage.gr_nointro; b.setAttribute('aria-checked', !off); A.sfx.tap(); },
   close, full: landscape, snd(b) { A.toggle(); b.innerHTML = svg(A.on ? 'sound' : 'mute'); }, snd2() { A.toggle(); DO.menu(); },
   create() { if (named()) enter(N.newCode(), { host: true }); }, join() { const c = N.cleanCode($('#cd').value); if (c.length !== 6) return toast('Le code a six caractères'); if (named()) enter(c); },
   solo() { me = $('#nm').value.trim() || me; enter('LOCAL', { host: true }); }, resume() { me = $('#nm').value.trim() || me; enter(localStorage.gr_room, { resume: true }); },
@@ -305,7 +307,9 @@ addEventListener('resize', () => { if (scr === 'game') { S.insets(96, Math.min(2
 function tapTile(x, y) { if (scr !== 'game' || !V || over.classList.contains('on')) return; const t = V.tiles[x + ',' + y]; if (t) info(t); }
 
 S.init($('#gl'), { frame, tap: tapTile, cry: () => A.cry(.55) });
-title(); ART.load().then(() => { if (Object.keys(ART.img).length && scr === 'home') home(); }); document.fonts.ready.then(lenses);
+/* lancement : l'intro d'abord, sauf réglage contraire (écran du prénom) ou simple rechargement de la page */
+if (localStorage.gr_nointro === '1' || sessionStorage.gr_vu) title(); else { scr = 'intro'; document.body.className = 'inmenu'; A.start(); INTRO.play().then(() => { sessionStorage.gr_vu = '1'; title(); }); }
+ART.load().then(() => { if (Object.keys(ART.img).length && scr === 'home') home(); }); document.fonts.ready.then(lenses);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APPV && Date.now() - (localStorage.gr_upd | 0) * 1000 > 3e5) { localStorage.gr_upd = Date.now() / 1000 | 0; navigator.serviceWorker?.getRegistration().then(r => r && r.update()).finally(() => setTimeout(() => location.reload(), 1200)); } }).catch(() => {});
 window.__t = { get G() { return G; }, legal: () => legal(G), get busy() { return playing; }, act, S, get room() { return room; } };
