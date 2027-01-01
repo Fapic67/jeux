@@ -139,9 +139,10 @@ function hurt(s, c, n, why) {
   if (!c.hp) c.hidden = false;
   fx(s, 'hurt', { who: c.i, n, why });
 }
+const cote = (u, d) => u.a !== undefined && opp(d) === u.a ? 'f' : 'b';   // côté par lequel on arrive sur une crevasse
 function enter(s, c, u, d) {
   c.x = u.x; c.y = u.y;
-  c.lv = u.a === undefined ? 'b' : (opp(d) === u.a ? 'f' : 'b');
+  c.lv = cote(u, d);
   fx(s, 'move', { who: c.i });
   if (u.type === 'rough' && !check(s, c, 'rough')) hurt(s, c, 1, 'rough');
   if (u.type === 'gas' && s.gas) hurt(s, c, 2, 'gas');
@@ -243,6 +244,20 @@ export function legal(s) {
   if (!led && !s.exerted) L.push({ a: 'exert', cost: 0 });
   L.push({ a: 'end', cost: 0 });
   return L;
+}
+/* tuiles atteignables en n pas au plus (courir, sprinter) : [{x, y, path: [directions], risk}], par le chemin le moins dangereux puis le plus court */
+export function reach(s, n) {
+  const c = cur(s), B = {};
+  (function pas(q, path, vus, risk) {
+    if (path.length === n) return;
+    const z = { ...s, free: 9, pend: null, cavers: s.cavers.map(o => o === c ? q : o) };
+    for (const l of legal(z)) if (l.a === 'move' && !vus.includes(K(l.x, l.y))) {
+      const u = at(s, l.x, l.y), k = K(l.x, l.y), h = c.id !== 'eclaireur' && u.type !== 'exit' && s.horrors.some(o => o.x === u.x && o.y === u.y), r = risk + (h ? 9 : u.type === 'gas' && s.gas ? 2 : u.type === 'rough' ? 1 : 0), p = [...path, l.d], b = B[k];
+      if (!b || r < b.risk || (r === b.risk && p.length < b.path.length)) B[k] = { x: u.x, y: u.y, path: p, risk: r };
+      if (!h) pas({ ...q, x: u.x, y: u.y, lv: cote(u, l.d) }, p, [...vus, k], r);
+    }
+  })(c, [], [K(c.x, c.y)], 0);
+  return Object.values(B);
 }
 const same = (a, b) => ['a', 'd', 'x', 'y', 'who', 'i', 'r'].every(k => a[k] === undefined || b[k] === undefined ? a[k] === b[k] || k === 'x' || k === 'y' : a[k] === b[k]);
 

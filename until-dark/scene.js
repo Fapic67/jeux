@@ -88,9 +88,9 @@ export function setSlots(l) { slots = l; }
 export function focus(x, y, d) { want = [x, y]; if (d) wantZ = d; }
 /* portrait touché : centre la vue sur le personnage, de près si l'on voyait toute la grotte */
 export function center(x, y) { want = [x, y]; wantZ = Math.min(wantZ, 11); }
-export function fit(s) {
+export function fit(s, min = 6) {
   const T = Object.values(s.tiles), X = T.map(t => t.x - t.y), Y = T.map(t => t.x + t.y), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), p = (a + b) / 2, q = (c + d) / 2;
-  const u = Math.min(Math.max(200, W - off[0] - off[1]) / ((b - a + 2.2) * HW), (H - 40) / ((d - c + 2.6) * HH)); focus((p + q) / 2, (q - p) / 2, Math.max(6, Math.min(34, H * 3.3 / u)));
+  const u = Math.min(Math.max(200, W - off[0] - off[1]) / ((b - a + 2.2) * HW), (H - 40) / ((d - c + 2.6) * HH)); focus((p + q) / 2, (q - p) / 2, Math.max(min, Math.min(34, H * 3.3 / u)));
 }
 export function insets(l, r) { off = [l, r]; }
 export function wander(on) { drift = on; }

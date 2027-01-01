@@ -1,6 +1,6 @@
 /* node test/engine.test.mjs : règles précises puis parties simulées au hasard. */
 import assert from 'node:assert/strict';
-import { newGame, apply, legal, cur, CAVERS, DECK, linked, tileOf } from '../engine.js';
+import { reach, newGame, apply, legal, cur, CAVERS, DECK, linked, tileOf } from '../engine.js';
 const T = (s, x, y, type, o, more = {}) => (s.tiles[x + ',' + y] = { n: 90, type, x, y, r: 0, o, ...more });
 const mk = (cavers, more = {}) => newGame({ seed: 7, cavers, ...more });
 const X = [1, 1, 1, 1];
@@ -70,3 +70,11 @@ for (let g = 0; g < pr; g++) {
   const z = newGame(cfg); for (const e of log) assert(apply(z, e)); assert.deepEqual(JSON.stringify(z), JSON.stringify(s)); // rejoué à l'identique
 }
 console.log('ok', pr, 'parties,', Math.round(ev / pr), 'actions par partie, sortie trouvée', exits, st);
+{ // courir : tuiles atteignables, détour par le chemin sûr, jamais au-delà d'une horreur
+  const s = mk(['medecin', 'garde', 'leader', 'plongeur']); s.first = s.turn = 0; s.cavers[0].id === 'medecin' || (s.turn = s.cavers.findIndex(c => c.id === 'medecin'));
+  for (const [x, y, t] of [[1, 0, 'gas'], [2, 0, 'plain'], [3, 0, 'plain'], [4, 0, 'plain'], [0, 1, 'plain'], [1, 1, 'plain'], [0, -1, 'plain'], [0, -2, 'plain']]) T(s, x, y, t, X);
+  s.gas = true; s.horrors = [{ id: 1, x: 0, y: -1 }];
+  const R = Object.fromEntries(reach(s, 3).map(t => [t.x + ',' + t.y, t]));
+  assert(!R['4,0'] && !R['0,-2'] && !R['0,0']); assert.equal(R['3,0'].risk, 2); assert.equal(R['1,1'].risk, 0); assert.equal(R['1,1'].path.length, 2); assert.equal(R['0,-1'].risk, 9);
+  const a = cur(s); assert(apply(s, { a: 'run' })); for (const d of R['1,1'].path) assert(apply(s, { a: 'move', d })); assert.deepEqual([a.x, a.y, s.ap, s.free], [1, 1, 0, 1]);
+}

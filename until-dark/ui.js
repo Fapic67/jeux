@@ -1,4 +1,4 @@
-import { newGame, apply, legal, cur, sortEvents, CAVERS, DX, DY, opp, tileOf } from './engine.js';
+import { reach, newGame, apply, legal, cur, sortEvents, CAVERS, DX, DY, opp, tileOf } from './engine.js';
 import { FAQ, WHO, TILE, CARD, ACT, WHY, HURT, MEDAL, DIFF, NAME, portrait, live } from './data.js';
 import { svg, die, TINT, TYPE_ICON } from './icons.js';
 import { ART } from './art.js';
@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 56;
+export const APPV = 57;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -177,9 +177,11 @@ function merge(silent) {
 const active = () => G.phase === 'play' ? cur(G).i : -1;
 const owner = c => cfg.owners[c.id], mineNow = () => G.phase === 'play' && (owner(cur(G)) === room.uid || takeover), pname = c => room.docs[owner(c)]?.name || '';
 function act(e) {
-  if (playing || !mineNow()) return; const { a, d, x, y, who, i, r } = e, o = JSON.parse(JSON.stringify({ a, d, x, y, who, i, r })), ev = events(), n = ev.length ? ev[ev.length - 1].n + 1 : 1, c = cur(G);
-  if (!legal(G).some(l => l.a === a)) return; A.sfx.tap(); A.buzz(8); mode = null; pl = null;
-  const mineEv = room.docs[room.uid].ev, l = mineEv && mineEv.gid === gid ? mineEv.l.slice() : []; l.push(JSON.stringify(owner(c) === room.uid ? { n, e: o } : { n, tk: 1, e: o }));
+  if (playing || !mineNow()) return; const c = cur(G), a = (e[0] || e).a, ev = events(), n = ev.length ? ev[ev.length - 1].n + 1 : 1; let suite = [e].flat();
+  if (!legal(G).some(l => l.a === a)) return;
+  if (suite.length > 1) { const z = structuredClone(G); suite = suite.filter(q => z.phase === 'play' && cur(z).i === c.i && apply(z, q)); }   // course : on s'arrête si le personnage tombe en route
+  A.sfx.tap(); A.buzz(8); mode = null; pl = null;
+  const mineEv = room.docs[room.uid].ev, l = mineEv && mineEv.gid === gid ? mineEv.l.slice() : []; suite.forEach(({ a, d, x, y, who, i, r }, k) => { const o = JSON.parse(JSON.stringify({ a, d, x, y, who, i, r })); l.push(JSON.stringify(owner(c) === room.uid ? { n: n + k, e: o } : { n: n + k, tk: 1, e: o })); });
   if (['repel', 'rope', 'heal', 'dig', 'blast', 'lead', 'hide'].includes(a)) S.pose(c.id);
   room.put({ ev: { gid, l } }); if (!room.local) merge();
 }
@@ -244,7 +246,7 @@ function hud() {
   } else if (c && s.pend && mine && !playing) dock = placing();
   else if (c) {
     const by = {}; L.forEach(l => (by[l.a] ||= []).push(l)); const ap = `<span class="ap">${'<i></i>'.repeat(Math.max(0, s.ap))}${'<i class="u"></i>'.repeat(Math.max(0, 2 + (s.exerted ? 1 : 0) - s.ap - (s.lead ? 1 + (s.exerted ? 1 : 0) : 0)))}</span>`;
-    dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
+    dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${PAS[mode] ? `<p class="sub">Choisis où aller, ${PAS[mode]} tuiles au plus</p>` : s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
   H.innerHTML = `<div class="rail ${vise.length ? 'jet' : ''}">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''} ${vise.includes(k.i) ? 'vise' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
   ${torche(left, s.total)}
@@ -275,12 +277,16 @@ function placing() {
   <div class="d">${o.map((q, i) => i === pl.i ? '' : tileCard(q.tile, q.rots[0] || 0, 132, '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"') + '<small>ou</small>').join('')}${legal(G).some(l => l.a === 'redraw') ? `<button class="act" data-a="redraw">${svg('tiles')}Repiocher<b>${G.redraws}</b></button>` : ''}<span class="sp"></span>${n > 1 ? `<button class="rot" data-a="rot" aria-label="Tourner">${svg('rotate', 2)}</button>` : ''}<button class="btn main ok" data-a="put" aria-label="${p.go ? 'Poser et entrer' : 'Poser'}">${svg('check', 2.4)}</button></div></div>`;
 }
 let TG = [];
+/* courir, sprinter : un pas sur chaque tuile atteignable, un seul toucher pour tout le trajet ; le coût n'est payé qu'à ce moment */
+const PAS = { run: 3, sprint: 2 };
 function targets(L) {
+  const n = PAS[mode] || G.free;
+  if (n && L.length) L = [...(PAS[mode] ? [] : L.filter(l => l.a !== 'move')), ...reach(G, n).map(t => ({ a: 'move', cost: 0, x: t.x, y: t.y, risk: t.risk, path: [...(PAS[mode] ? [{ a: mode }] : []), ...t.path.map(d => ({ a: 'move', d }))] }))];
   if (!G.pend || playing) S.setGhost(null); else if (!mineNow()) { const o = G.pend.opts.find(o => o.rots.length), t = o.tile, r = o.rots[0]; S.setGhost({ ...t, x: G.pend.x, y: G.pend.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? G.pend.d : undefined }); }
   const by = {}; for (const l of L) if (l.x !== undefined && l.a !== 'place' && (mode === 'blast' ? l.a === 'blast' : l.a !== 'blast')) (by[l.x + ',' + l.y] ||= []).push(l);
   TG = Object.entries(by).map(([k, a]) => { const [x, y] = k.split(',').map(Number); return { x, y, a }; });
   S.setSlots(TG.map(t => ({ x: t.x, y: t.y, tile: !!G.tiles[t.x + ',' + t.y] })));
-  const key = JSON.stringify([TG, G.seq]); if (tgs.dataset.k !== key) { tgs.dataset.k = key; tgs.innerHTML = TG.map(t => `<div class="tgw">${t.a.map(l => `<button class="tg ${['blast', 'repel'].includes(l.a) ? 'warn' : ''}" data-a="go" data-e='${JSON.stringify(l)}' aria-label="${ACT[l.a][0]}">${svg(ACT[l.a][1], 2)}${pips(l.cost)}</button>`).join('')}</div>`).join(''); }
+  const key = JSON.stringify([TG, G.seq]); if (tgs.dataset.k !== key) { tgs.dataset.k = key; tgs.innerHTML = TG.map(t => `<div class="tgw">${t.a.map(l => `<button class="tg ${['blast', 'repel'].includes(l.a) || l.risk ? 'warn' : ''}" data-a="go" data-e='${JSON.stringify(l)}' aria-label="${ACT[l.a][0]}">${svg(ACT[l.a][1], 2)}${pips(l.cost)}</button>`).join('')}</div>`).join(''); }
   frame();
 }
 function frame() { [...tgs.children].forEach((e, i) => { const t = TG[i]; if (!t) return; const o = cur(V), k = o && Math.abs(t.x - o.x) + Math.abs(t.y - o.y) === 1 ? .14 : 0, [x, y] = S.project(t.x + (t.x - (o ? o.x : 0)) * k, t.y + (t.y - (o ? o.y : 0)) * k), w = t.a.length * 51 - 5; e.style.transform = `translate(${(x - w / 2).toFixed(1)}px,${Math.max(88, Math.min(innerHeight - 32, y)).toFixed(1)}px)`; }); }
@@ -318,8 +324,8 @@ const DO = {
   who(b) { const c = V.cavers[b.dataset.id]; sel = c.i; A.sfx.tap(); S.center(c.x, c.y); hud(); }, fiche(b) { const c = V.cavers[b.dataset.id]; open(`<div class="modal sheetm">${sheet(c.id, c)}</div>`); }, card() { const [n, i, d] = CARD[V.card.replace(/2$/, '')]; open(`<div class="modal glass tcard"><div style="color:${TINT[i]};font-size:58px">${svg(i, 1.4)}</div><div><h2>${n}</h2><p>${d}</p></div></div>`); },
   take() { takeover = true; hud(); },
   menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
-  do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
-  go(b) { close(); act(JSON.parse(b.dataset.e)); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
+  do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (PAS[a]) { mode = mode === a ? null : a; A.sfx.tap(); const c = cur(G); if (mode) S.fit({ tiles: [c, ...reach(G, PAS[a])] }, 10.3); hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
+  go(b) { close(); const e = JSON.parse(b.dataset.e); act(e.path || e); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const f = DO[b.dataset.a]; f && f(b); } else if (e.target === over && !over.dataset.lock) close(); });
 document.addEventListener('pointerdown', () => A.start(), { once: true });
