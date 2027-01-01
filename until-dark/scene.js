@@ -49,9 +49,16 @@ const beast = () => ART.img['pawn-horror'] || made('beast', 200, 260, (c, w, h) 
 });
 
 /* ---- état ---- */
+/* place du i-ème pion sur n : au bas de la pente d'un toboggan, sur son bord d'une crevasse, sinon autour du centre */
+function place(c, i, n) {
+  const t = st.tiles[c.x + ',' + c.y], a = -Math.PI / 4 + i / n * 2 * Math.PI;
+  if (t?.a === undefined) { const r = n === 1 ? 0 : n < 4 ? .19 : .24; return [c.x + .05 + Math.cos(a) * r, c.y + .05 + Math.sin(a) * r]; }
+  const k = (t.type === 'ledge' && c.lv !== 'f' ? -1 : 1) * .31 + (n > 2 ? (i % 2 - .5) * .17 : 0), q = n > 1 ? (i / (n - 1) - .5) * .34 : 0;   // le long de la flèche, puis en travers
+  return [c.x + DX[t.a] * k + Math.abs(DY[t.a]) * q, c.y + DY[t.a] * k + Math.abs(DX[t.a]) * q];
+}
 export function sync(s, active) {
   st = s; act = active; const at = {}, seen = {}; for (const c of s.cavers) if (!c.dead && !c.dive) (at[c.x + ',' + c.y] ||= []).push(c);
-  for (const k in at) at[k].forEach((c, i, L) => { seen[c.id] = 1; const n = L.length, a = -Math.PI / 4 + i / n * 2 * Math.PI, r = n === 1 ? 0 : n < 4 ? .19 : .24, to = [c.x + .05 + Math.cos(a) * r, c.y + .05 + Math.sin(a) * r], p = pawns[c.id] ||= { p: [...to] }; Object.assign(p, { to, c, act: p.act || 0 }); });
+  for (const k in at) at[k].forEach((c, i, L) => { seen[c.id] = 1; const to = place(c, i, L.length), p = pawns[c.id] ||= { p: [...to] }; Object.assign(p, { to, c, act: p.act || 0 }); });
   for (const id in pawns) if (!seen[id]) delete pawns[id];
   const hs = {}; for (const h of s.horrors) { hs[h.id] = 1; const to = [h.x - .08, h.y - .08]; (horrors[h.id] ||= { p: [...to], k: 0, kind: (h.id - 1) % 3 }).to = to; } for (const id in horrors) if (!hs[id]) delete horrors[id];
 }
