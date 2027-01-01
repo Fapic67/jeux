@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 51;
+export const APPV = 52;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -263,11 +263,10 @@ function placing() {
   const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0, t0: performance.now(), neuf: true }; S.focus(p.x, p.y); A.sfx.card(); setTimeout(() => { if (pl) { pl.neuf = false; if (scr === 'game') hud(); } }, TIRE); }
   const q = o[pl.i], t = q.tile, r = q.rots[pl.k % q.rots.length]; pl.r = r;
   S.setGhost(pl.neuf ? null : { ...t, x: p.x, y: p.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? p.d : undefined });
-  const n = q.rots.length, rota = (a, t) => `<button class="rot" data-a="${a}" aria-label="${t}">${svg('rotate', 2)}</button>`;
-  return `<div class="place glass lens ${pl.neuf ? 'neuf' : ''}" style="--c:${WHO[cur(G).id].c};--age:${pl.t0 - performance.now() | 0}ms"><h3>${TILE[t.type][0]}</h3><p>${TILE[t.type][2]}</p>
-  <div class="tour">${n > 1 ? rota('rot0', 'Tourner à gauche') : ''}${tileCard(t, r, 190, 'gt', n > 1 ? 'data-a="rot"' : '')}${n > 1 ? rota('rot', 'Tourner à droite') : ''}</div>
-  <div class="pts">${n > 1 ? '<i></i>'.repeat(n).split('</i>').map((x, j) => x && x.replace('<i', j === pl.k % n ? '<i class="on"' : '<i') + '</i>').join('') : ''}</div>
-  <div class="bas">${o.length > 1 ? o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('') : ''}${legal(G).some(l => l.a === 'redraw') ? `<button class="act" data-a="redraw">${svg('tiles')}Repiocher<b>${G.redraws}</b></button>` : ''}<span class="sp"></span><button class="btn main ok" data-a="put" aria-label="${p.go ? 'Poser et entrer' : 'Poser'}">${svg('check', 2.4)}</button></div></div>`;
+  const n = q.rots.length;   // à gauche la tuile, à droite les commandes (disposition choisie par l'utilisateur) ; pas de pastille de danger sur la grande tuile, mais ses chiffres d'éboulement sous le texte
+  return `<div class="place glass lens ${pl.neuf ? 'neuf' : ''}" style="--c:${WHO[cur(G).id].c};--age:${pl.t0 - performance.now() | 0}ms"><div class="g"><h3>${TILE[t.type][0]}</h3><p>${TILE[t.type][2]}</p>${t.dice ? `<span class="des">${t.dice.map(die).join('')}</span>` : ''}
+  <div class="tile gt" ${n > 1 ? 'data-a="rot"' : ''}><img alt="" src="${thumb(t, r, 190)}"></div><div class="pts">${n > 1 ? Array.from({ length: n }, (_, j) => `<i class="${j === pl.k % n ? 'on' : ''}"></i>`).join('') : ''}</div></div>
+  <div class="d">${o.map((q, i) => i === pl.i ? '' : tileCard(q.tile, q.rots[0] || 0, 132, '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"') + '<small>ou</small>').join('')}${legal(G).some(l => l.a === 'redraw') ? `<button class="act" data-a="redraw">${svg('tiles')}Repiocher<b>${G.redraws}</b></button>` : ''}<span class="sp"></span>${n > 1 ? `<button class="rot" data-a="rot" aria-label="Tourner">${svg('rotate', 2)}</button>` : ''}<button class="btn main ok" data-a="put" aria-label="${p.go ? 'Poser et entrer' : 'Poser'}">${svg('check', 2.4)}</button></div></div>`;
 }
 let TG = [];
 function targets(L) {
@@ -313,7 +312,7 @@ const DO = {
   take() { takeover = true; hud(); },
   menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
   do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
-  go(b) { close(); act(JSON.parse(b.dataset.e)); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, rot0() { pl.k += G.pend.opts[pl.i].rots.length - 1; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
+  go(b) { close(); act(JSON.parse(b.dataset.e)); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const f = DO[b.dataset.a]; f && f(b); } else if (e.target === over && !over.dataset.lock) close(); });
 document.addEventListener('pointerdown', () => A.start(), { once: true });
