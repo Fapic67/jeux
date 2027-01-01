@@ -38,11 +38,11 @@ async function run() {
   A.muet(true); let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Dicton de Valnoir</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
 
   // 2. le gouffre : la musique commence à sa toute première note, sans fondu
-  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-gouffre'), 1600); pan(q(s, '.tab'), cadre(50, 50, 1.02), cadre(57, 66, 1.75), 9500, 'cubic-bezier(.4,0,.7,1)');
+  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-gouffre'), 1600); pan(q(s, '.tab'), cadre(44, 50, 1.03), cadre(64, 64, 1.7), 9500, 'cubic-bezier(.4,0,.7,1)');
   await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nAu matin, un gouffre s’était ouvert.'); await wait(6700); hush(); await wait(400);
 
   // 3. la photo de la première équipe, jusqu'au frère
-  s = shot(tab('in-photo', '', 'croq'), 900); pan(q(s, '.tab'), cadre(31, 50, 1.7), cadre(56, 50, 1.9), 7800, 'cubic-bezier(.45,0,.3,1)');
+  s = shot(tab('in-photo'), 900); pan(q(s, '.tab'), cadre(50, 50, 1.02), cadre(39, 53, 2), 7800, 'cubic-bezier(.45,0,.3,1)');
   await wait(500); type('Six spéléologues sont descendus en dresser la carte.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
 
   // 4. son dernier message, puis sa lampe meurt
@@ -58,7 +58,7 @@ async function run() {
   await wait(500); type('Trois coups brefs. Trois longs. Trois brefs.'); await wait(4300); hush(); await wait(200);
 
   // 6. la deuxième équipe : de la cheffe vers les siens
-  s = shot(tab('in-equipe', '', 'croq'), 900); pan(q(s, '.tab'), cadre(30, 46, 1.16), cadre(70, 44, 1.32), 6900, 'cubic-bezier(.45,0,.4,1)');
+  s = shot(tab('in-equipe'), 900); pan(q(s, '.tab'), cadre(25, 42, 1.5), cadre(66, 46, 1.3), 6900, 'cubic-bezier(.45,0,.4,1)');
   await wait(400); type('Un SOS. Il est vivant.\nAlors j’ai réuni une équipe.'); await wait(5300); hush(); await wait(250);
 
   // 7. la descente : la roche défile vers le haut, la cheffe glisse sur sa corde, par à-coups
@@ -67,7 +67,7 @@ async function run() {
   await wait(700); type('Et nous sommes descendus le chercher.'); await wait(5000); hush(); await wait(300);
 
   // 8. l'effondrement, en deux plans ; la musique s'arrête
-  A.stopMusic(1.4); A.sfx.rumble(); A.buzz([200, 80, 300]); s = shot(tab('in-eboulis', '', 'croq') + roc(18), 0); pan(q(s, '.tab'), cadre(48, 45, 1.25), cadre(47, 42, 1.45), 3400, 'linear'); chute(s, 2300); secousse(s, 2600, 1.3); type('À deux cents mètres de fond…'); await wait(3000);
+  A.stopMusic(1.4); A.sfx.rumble(); A.buzz([200, 80, 300]); s = shot(tab('in-eboulis') + roc(9).replace('roc', 'roc doux'), 0); pan(q(s, '.tab'), cadre(42, 46, 1.12), cadre(33, 42, 1.4), 3400, 'linear'); chute(s, 2300); secousse(s, 2600, 1.3); type('À deux cents mètres de fond…'); await wait(3000);
   A.sfx.boom(); A.buzz([350]); s = shot(tab('in-bouchon', '', 'croq') + roc(24) + '<i class="noir"></i>', 0); pan(q(s, '.tab'), cadre(53, 30, 1.3), cadre(53, 28, 1.6), 4200, 'cubic-bezier(.2,.6,.4,1)'); chute(s, 1500); secousse(s, 1500, 1.6); fade(q(s, '.noir'), [[0, 0], [.35, .1], [.7, 1], [1, 1]], 3000); type('…le gouffre s’est refermé derrière nous.'); await wait(4000); hush(); await wait(500);
 
   // 9. le camp : la radio brisée, puis la traînée de sang
