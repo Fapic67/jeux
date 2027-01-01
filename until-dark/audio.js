@@ -18,13 +18,13 @@ async function prepare() {
   (function drip() { setTimeout(() => { if (!document.hidden && !sourd) play('drop', .85 + Math.random() * .6, .4 + Math.random() * .6); drip(); }, 1800 + Math.random() * 5200); })();
 }
 function play(k, rate = 1, vol = 1, dans = 0) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(C.currentTime + dans); }
-/* musique (fichier son/<nom>.mp3) : calée sur l'image, donc reprise au bon endroit si le fichier ou le son arrive en retard. La nappe s'efface dessous. */
+/* musique (fichier son/<nom>.mp3) : part toujours de sa première note, même si le fichier ou le son arrive en retard (choix de l'utilisateur). La nappe s'efface dessous. */
 export const load = k => MUS[k] ||= fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).catch(() => { delete MUS[k]; });
-export async function music(k, { vol = .5, fade = 1.5, dur = 0, de = 0 } = {}) {
+export async function music(k, { vol = .5, fade = 1.5, dur = 0 } = {}) {
   if (!C || !on) return; stopMusic(.3); const id = ++musId, t0 = performance.now(), b = await load(k);
   while (id === musId && C.state !== 'running') await new Promise(r => setTimeout(r, 80));
-  const at = de + (performance.now() - t0) / 1000; if (!b || id !== musId || at > (dur || b.duration) - 1) return;
-  const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + fade); s.connect(g); g.connect(out); s.start(n, at); mus = { s, g, vol }; nappe?.gain.setTargetAtTime(.25, n, .8);
+  if (!b || id !== musId || (performance.now() - t0) / 1000 > (dur || b.duration) - 1) return;   // trop tard : le plan est fini
+  const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + fade); s.connect(g); g.connect(out); s.start(n); mus = { s, g, vol }; nappe?.gain.setTargetAtTime(.25, n, .8);
   s.onended = () => { g.disconnect(); if (mus?.s === s) { mus = null; nappe?.gain.setTargetAtTime(1, C.currentTime, 1.5); } };
 }
 export function stopMusic(sec = 1) { musId++; if (!mus) return; const { s, g } = mus, n = C.currentTime; mus = null; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, sec / 4); s.stop(n + sec * 1.3); nappe?.gain.setTargetAtTime(1, n, 1.5); }

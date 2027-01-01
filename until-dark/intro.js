@@ -37,8 +37,8 @@ async function run() {
   // 1. écran noir, silence complet
   A.muet(true); let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Dicton de Valnoir</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
 
-  // 2. le gouffre : la musique commence (un peu après son début, pour s'éteindre avec l'effondrement)
-  A.muet(false); A.music('intro', { vol: .5, fade: 2.5, de: 5.6 }); s = shot(tab('in-gouffre'), 1600); pan(q(s, '.tab'), cadre(50, 50, 1.02), cadre(57, 66, 1.75), 9500, 'cubic-bezier(.4,0,.7,1)');
+  // 2. le gouffre : la musique commence à sa toute première note, sans fondu
+  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-gouffre'), 1600); pan(q(s, '.tab'), cadre(50, 50, 1.02), cadre(57, 66, 1.75), 9500, 'cubic-bezier(.4,0,.7,1)');
   await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nAu matin, un gouffre s’était ouvert.'); await wait(6700); hush(); await wait(400);
 
   // 3. la photo de la première équipe, jusqu'au frère

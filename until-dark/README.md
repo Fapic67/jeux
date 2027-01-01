@@ -23,7 +23,7 @@ Jouée à chaque lancement (pas après un simple rechargement : `sessionStorage.
 La cheffe raconte : son frère menait la première équipe, disparue au fond du gouffre de Valnoir (2027) ; un SOS revient chaque nuit à la radio ; elle réunit une équipe et descend ; l'entrée s'effondre ; le camp est dévasté, la radio brisée : les coups n'étaient pas la radio. Le visage de la créature n'est que deviné.
 Images `art/in-*.webp` au format 21:9. Provisoires : `in-gouffre` (sera une colline rocheuse, sans village), et les croquis `in-photo`, `in-equipe`, `in-eboulis`, `in-bouchon`, `in-camp` (classe `croq`, qui les assombrit : à retirer de `intro.js` avec l'image finale).
 
-Musique : `son/intro.mp3`, générée par l'utilisateur avec Gemini (ambiance survival horror de 1996, mélodie originale). Silence complet sur l'épigraphe ; elle démarre avec le gouffre, à 5,6 s du fichier, et s'éteint à l'effondrement (vers 50 s) ; ses premières notes reviennent, plus bas, sur le dernier plan. Si la durée des plans change, recaler.
+Musique : `son/intro.mp3`, générée par l'utilisateur avec Gemini (ambiance survival horror de 1996, mélodie originale). Silence complet sur l'épigraphe ; elle démarre avec le gouffre, à sa première note et sans fondu, et s'éteint à l'effondrement (vers 50 s) ; ses premières notes reviennent, plus bas, sur le dernier plan. Si la durée des plans change, recaler.
 
 ## À faire
 
