@@ -1,6 +1,6 @@
 /* Séquence d'introduction : images fixes en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
    Montage validé par l'utilisateur sur storyboard. La cheffe raconte : son frère menait la première équipe, disparue ; un SOS à la radio ; elle descend avec la sienne ; l'entrée s'effondre ;
-   les coups n'étaient pas la radio. Images provisoires : in-photo, in-equipe, in-eboulis, in-bouchon, in-camp (croquis), in-gouffre, in-puits et in-cheffe. Même nom de fichier = remplacement direct.
+   le signal n'était pas la radio : en 10, le même rythme, en claquements. Images provisoires : in-photo, in-equipe, in-eboulis, in-bouchon, in-camp (croquis), in-gouffre, in-puits et in-cheffe. Même nom de fichier = remplacement direct.
    play() rend une promesse, résolue à la fin ou quand on passe. */
 import { ART } from './art.js';
 import * as A from './audio.js';
@@ -54,8 +54,8 @@ async function run() {
   s = shot(`<div class="bgd">${img('bg-geologue')}</div><div class="fig" style="left:58vw;top:0">${img('cut-leader', 'height:100vh')}<i class="onde" style="left:91%;top:25%"></i><i class="onde" style="left:91%;top:25%"></i></div>`, 900, 'bis'); pan(q(s, '.bgd'), 'scale(1.5) translate(3%,2%)', 'scale(1.35) translate(-3%,-1%)', 9800, 'linear');
   { const ac = q(s, '.fig'), W = 100 * 485 / 1100, at = (x, y, z, X, Y) => `translate(${X - x / 100 * W * z}vh,${Y - y * z}vh) scale(${z})`; ac.style.transformOrigin = '0 0'; pan(ac, at(88, 26, 4.6, 8, 48), at(56, 13, 3.1, 6, 42), 9000, 'cubic-bezier(.6,0,.3,1)'); }
   await wait(400); type('Les secours ont renoncé.\nMais chaque nuit, la radio se rallume.'); await wait(3600);
-  A.sfx.coups(); s.querySelectorAll('.onde').forEach((o, i) => o.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 1100, delay: i * 520, iterations: 3, fill: 'both' }));
-  await wait(500); type('Trois coups brefs. Trois longs. Trois brefs.'); await wait(4300); hush(); await wait(200);
+  A.sfx.signal(); s.querySelectorAll('.onde').forEach((o, i) => o.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 1100, delay: i * 520, iterations: 3, fill: 'both' }));
+  await wait(500); type('Un signal. Trois brefs. Trois longs. Trois brefs.'); await wait(4600); hush(); await wait(200);
 
   // 6. la deuxième équipe : de la cheffe vers les siens
   s = shot(tab('in-equipe'), 900); pan(q(s, '.tab'), cadre(25, 42, 1.5), cadre(66, 46, 1.3), 6900, 'cubic-bezier(.45,0,.4,1)');
@@ -74,10 +74,10 @@ async function run() {
   s = shot(tab('in-camp', '', 'croq'), 1400); pan(q(s, '.tab'), cadre(30, 62, 1.6), cadre(72, 70, 1.8), 8600, 'cubic-bezier(.45,0,.35,1)');
   await wait(900); type('Nous avons trouvé leur camp.'); await wait(3600); type('Et leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
 
-  // 10. les coups, tout près : une ombre floue derrière la cheffe
+  // 10. le même rythme, en claquements, tout près : une ombre floue derrière la cheffe
   s = shot(`<div class="lueur"></div><div class="bete flou" style="left:76%">${img('sil-horror2', 'height:84vh')}</div><div class="fig" style="left:25vw;top:44vh">${img('cut-leader', 'height:265vh;margin:-22.5vh 0 0 -55vh')}</div>`, 900, 'bis');
   fade(q(s, '.lueur'), [[0, 0], [.45, .05], [.75, .6], [1, .8]], 6200); fade(q(s, '.bete'), [[0, 0], [.45, 0], [.8, .85], [1, .95]], 6200); pan(q(s, '.bete'), 'scale(.96)', 'scale(1.12)', 6600, 'linear'); pan(q(s, '.fig'), 'scale(1)', 'scale(1.05)', 6600, 'linear');
-  await wait(400); A.sfx.coups(); type('Les coups, eux, continuaient.'); await wait(3300); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(2600); hush(); A.hush();
+  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(3300); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(2600); hush(); A.hush();
 
   // 11. l'attaque : un visage qu'on devine, jamais la créature entière
   s = shot(`<div class="vis">${img('cut-horror')}</div>`, 0); fade(q(s, '.vis'), [[0, 0], [.22, 0], [.3, .95], [.5, .7], [.72, 0], [1, 0]], 2100); pan(q(s, '.vis img'), 'scale(1)', 'scale(1.16)', 2100, 'linear'); await wait(480); A.sfx.attaque(); A.buzz([320]); await wait(1900);
@@ -94,7 +94,7 @@ export async function play() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
   await Promise.race([Promise.all(keys.map(k => { const i = new Image(); i.src = art(k); return i.decode().catch(() => {}); })), new Promise(ok => setTimeout(ok, 3500)), end]);
-  await Promise.race([Promise.all([document.fonts.load('20px Elite'), A.ready('coups'), A.load('intro')]), new Promise(ok => setTimeout(ok, 2500)), end]);   // au lancement : police et premiers sons
+  await Promise.race([Promise.all([document.fonts.load('20px Elite'), A.ready('signal'), A.load('intro')]), new Promise(ok => setTimeout(ok, 2500)), end]);   // au lancement : police et premiers sons
   if (A.locked()) { const h = el('son', 'Touche l’écran pour le son'); r.append(h); addEventListener('pointerdown', () => h.remove(), { once: true }); }   // navigateur : pas de son avant un premier geste
   await Promise.race([run().catch(e => console.warn('intro', e)), end]);
   timers.forEach(clearTimeout); timers = []; typing++; root = null; over = null; A.hush(); A.muet(false); r.classList.add('bye'); setTimeout(() => r.remove(), 600);

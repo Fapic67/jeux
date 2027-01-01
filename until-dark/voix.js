@@ -19,6 +19,11 @@ function voix(out, R, at, len, o) {
 function clac(out, R, at, vol, f, r) { const s0 = at * R | 0, n = .03 * R | 0; for (let i = 0; i < n && s0 + i < out.length; i++) { const t = i / R; out[s0 + i] += vol * (Math.sin(t * f * 6.2832) * Math.exp(-t * 260) + Math.sin(t * f * 1.73 * 6.2832) * .5 * Math.exp(-t * 420) + (r() * 2 - 1) * .5 * Math.exp(-t * 900)) * Math.min(1, i / 12); } }
 export const CRIS = {
   // l'introduction : des coups comme un SOS, faits du même claquement que les créatures
+  // le même rythme, en bips, dans le petit haut-parleur d'une radio de table : souffle, grésillements, son qui s'évanouit par moments
+  signal: [3.9, (o, R) => { const r = rng(29), D = [0, .2, .4, .825, 1.25, 1.675, 2.125, 2.325, 2.525].map((t, i) => [t + .55, i > 2 && i < 6 ? .3 : .1]); let ph = 0, lo = 0, hi = 0, w = 0, e = 0, c = 0, h1 = 0, h2 = 0;
+    for (let i = 0; i < o.length; i++) { const t = i / R, on = D.some(([a, d]) => t >= a && t < a + d), n = r() * 2 - 1; w += (n - w) * .0008; e += ((on ? 1 : 0) - e) * .004; if (r() < 14 / R) c = .5 + r() * .5; c *= .9975;
+      ph += 740 * (1 + w * .9) / R; const bip = (Math.sin(ph * 6.2832) + .35 * Math.sin(ph * 18.85)) * e * (.75 + .25 * Math.sin(t * 5.3)), x = Math.tanh(bip * 1.1 + n * (.3 + c * .9) * (1 - e * .45));
+      lo += (x - lo) * .36; hi += (lo - hi) * .05; const y = lo - hi; h1 += (y - h1) * .6; h2 = h1; o[i] += h2 * Math.min(1, t * 9, (3.9 - t) * 4); } }],
   coups: [2.4, (o, R) => { const r = rng(17); [0, .16, .32, .66, 1, 1.34, 1.7, 1.86, 2.02].forEach(t => clac(o, R, t + .01, .9, 1150 + r() * 160, r)); }],
 };
 export function gorge(nom, R) { const [d, f] = CRIS[nom], o = new Float32Array(d * R | 0); f(o, R); return o; }

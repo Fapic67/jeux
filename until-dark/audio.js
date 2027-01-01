@@ -48,7 +48,7 @@ function air(O, B, g, d, f, q = 1, to, t = 0, type = 'bandpass', a = .012) { t +
 const cri = nom => (t, a, O, B) => { const x = gorge(nom, O.sampleRate), b = O.createBuffer(1, x.length, O.sampleRate), s = O.createBufferSource(); b.copyToChannel(x, 0); s.buffer = b; s.connect(B); s.start(); };
 // nom : [durée, volume maximal, écho, recette]
 const SND = {
-  key: [.12, .05, 0, (t, a) => a(.6, .02, 2300, 1.4, 0, 0, 'bandpass', .002)], hit: [3.4, .42, .7, (t, a) => { t(110, .5, 1.1, 'triangle', 98, .008); t(147, .16, 1.6, 'triangle', 139, .02); t(208, .07, 1.8, 'triangle', 196, .05); a(.5, .3, 260, .7, 110, 0, 'lowpass', .006); }], coups: [3.6, .3, .8, cri('coups')],
+  key: [.12, .05, 0, (t, a) => a(.6, .02, 2300, 1.4, 0, 0, 'bandpass', .002)], hit: [3.4, .42, .7, (t, a) => { t(110, .5, 1.1, 'triangle', 98, .008); t(147, .16, 1.6, 'triangle', 139, .02); t(208, .07, 1.8, 'triangle', 196, .05); a(.5, .3, 260, .7, 110, 0, 'lowpass', .006); }], coups: [3.6, .3, .8, cri('coups')], signal: [4.1, .26, .12, cri('signal')],
   tap: [.35, .1, .15, (t, a) => t(520, .1, .07, 'sine', 680)], drop: [1.8, .07, .9, t => t(1100, .1, .14, 'sine', 1600)],
   step: [.8, .16, .25, (t, a) => { a(.5, .09, 420, 1); a(.4, .08, 340, 1, 0, .15); }], turn: [1.8, .16, .4, t => { t(392, .1, .5); t(587, .08, .8, 'sine', 0, .012, .12); }],
   stone: [1.6, .4, .4, (t, a) => { a(1, .45, 420, .6, 130, 0, 'lowpass'); t(140, .4, .3, 'sine', 95); }], dice: [1, .2, .25, (t, a) => { for (let i = 0; i < 6; i++) a(.4, .045, 1500 + Math.random() * 900, 2.5, 0, i * .075, 'bandpass', .004); }],
@@ -74,7 +74,7 @@ export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'st
 /* créatures (fichiers son/, rauques et secs) ; sur le plateau : claquements puis souffle, ou grondement, 1,6 s après le signal (la gueule s'ouvre à ce moment, scene.js) ;
    attaque plein écran : grondement sourd sur l'ombre, puis l'attaque quand le visage surgit (style.css, 38 % de 2,3 s) */
 export const cry = (v = .6) => { const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
-sfx.coups = () => play('coups', .8); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction ; les coups sont aussi graves que les claquements du plateau
+sfx.signal = () => play('signal'); sfx.coups = () => play('coups', .8); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction ; les coups sont aussi graves que les claquements du plateau
 sfx.horror = () => play('grogne', .9 + Math.random() * .1, .7);
 export const attack = () => { play('grogne', .8, .35); play('attaque', 1, 1.7, .88); };
 export const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
