@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 49;
+export const APPV = 50;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -52,7 +52,7 @@ const logo = () => { const [a, b] = NAME.split(' '); return `<h1 aria-label="${N
 function title() {
   if (majPrete) return location.reload();
   scr = 'title'; document.body.className = 'inmenu'; tgs.innerHTML = '';
-  app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button><button class="btn vid" data-a="intro">${svg('film')}Intro</button></div><button class="btn rouage" data-a="settings">${svg('gear')}Settings</button></section>`;
+  app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button><button class="btn vid" data-a="intro">${svg('film')}Intro</button><button class="btn rouage" data-a="settings">${svg('gear')}Settings</button></div></section>`;
 }
 /* décor de tous les écrans d'avant partie : celui de l'écran-titre, assombri */
 const decor = '<div class="tbg sombre"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div>';
