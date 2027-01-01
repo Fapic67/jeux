@@ -24,5 +24,8 @@ Jouée à chaque lancement (pas après un simple rechargement : `sessionStorage.
 Musique : `son/intro.mp3`, générée par l'utilisateur avec Gemini (ambiance survival horror de 1996, mélodie originale). Elle démarre avec l'épigraphe et s'éteint à l'effondrement (vers 52 s) ; ses premières notes reviennent, plus bas, sur le dernier plan. Si la durée des plans change, recaler.
 
 ## À faire
-- Cris des créatures à refaire (retour de l'utilisateur, 1er janvier 2027) : trop stridents, les vouloir plus rauques et plus graves. Garder l'idée des cliquetis, qui plaisent. Sons à générer avec une IA sonore, puis à placer dans `son/` à la place de `clic1`, `clic2` et `rale` de `voix.js`.
+- `son/souffle.mp3` (souffle dans le noir) est prêt pour les plans 10 et 11 de la nouvelle intro.
 - Intro à remonter d'après le storyboard : silence sur l'écran noir, musique à partir du gouffre, créature jamais montrée en entier.
+
+## Voix des créatures
+Fichiers `son/` tirés d'un son généré par l'utilisateur avec Gemini, rendus graves, rauques, secs (pas d'écho) et de volume égal, à sa demande : `clic` (claquements puis souffle) et `grogne` en alternance sur le plateau, `attaque` en plein écran.

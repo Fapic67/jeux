@@ -61,7 +61,7 @@ export function drop(x, y) { falls[x + ',' + y] = 1; }
 function creature(h, u, s) {
   const pic = !!ART.img['pawn-horror'], k = h.k, mv = Math.hypot(h.to[0] - h.p[0], h.to[1] - h.p[1]);
   h.next ||= s + 2.5 + Math.random() * 6; if (pic && s > h.next && k > .95) { if (s - lastCry < 4) h.next = s + 2; else { h.cry = lastCry = s; h.next = s + 7 + Math.random() * 12; h.alt = !h.alt; onCry && onCry(); } }
-  const c = h.cry ? (s - h.cry - 1.2) / 1.25 : 2, e = c > 0 && c < 1 ? Math.min(1, c / .07) * Math.min(1, (1 - c) / .3) : 0;   // claquements pendant 1,2 s, puis le cri : e = sa force
+  const c = h.cry ? (s - h.cry - 1.6) / 1.25 : 2, e = c > 0 && c < 1 ? Math.min(1, c / .07) * Math.min(1, (1 - c) / .3) : 0;   // claquements pendant 1,6 s, puis le cri : e = sa force
   const n = h.kind && ART.img['pawn-horror3'] ? (e > .15 || (h.kind === 2 && !h.alt) ? 'horror3' : 'horror2') : 'horror', i = ART.img['pawn-' + n] || beast(), si = ART.img['sil-' + n];
   const hh = u * (!pic ? .85 : h.kind ? .98 : .64) * (.86 + .14 * k), w = hh * i.width / i.height, [X, Y] = project(...h.p);
   const dx = h.to[0] - h.p[0] - (h.to[1] - h.p[1]); if (Math.abs(dx) > .05) h.f = dx < 0 ? -1 : 1;

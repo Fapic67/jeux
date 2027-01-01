@@ -1,4 +1,4 @@
-/* Bruitages générés, aucun fichier (seule la musique en est un : son/). Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
+/* Bruitages générés, aucun fichier (sauf la musique et la voix des créatures : son/). Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
    rien de lourd en direct, sinon le son grésille sur téléphone. Rien sous 90 Hz (les petits haut-parleurs vibrent), attaques douces, volume limité. */
 import { gorge } from './voix.js';
 let C, out, amb, nappe, mus = null, musId = 0; const MUS = {}, BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0';
@@ -11,12 +11,13 @@ export function start() {
 }
 async function prepare() {
   try {
+    for (const k of ['clic', 'grogne', 'attaque']) fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).then(b => BUF[k] = b).catch(() => {});   // voix des créatures
     for (const k in SND) BUF[k] = await render(k, C.sampleRate);
     BUF.amb = await ambience(24000); amb = C.createBufferSource(); amb.buffer = BUF.amb; amb.loop = true; const g = nappe = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(mus ? .25 : 1, C.currentTime, 1.5); amb.connect(g); g.connect(out); amb.start();
   } catch {}
   (function drip() { setTimeout(() => { if (!document.hidden) play('drop', .85 + Math.random() * .6, .4 + Math.random() * .6); drip(); }, 1800 + Math.random() * 5200); })();
 }
-function play(k, rate = 1, vol = 1) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(); }
+function play(k, rate = 1, vol = 1, dans = 0) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(C.currentTime + dans); }
 /* musique (fichier son/<nom>.mp3) : calée sur l'image, donc reprise au bon endroit si le fichier ou le son arrive en retard. La nappe s'efface dessous. */
 export const load = k => MUS[k] ||= fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).catch(() => { delete MUS[k]; });
 export async function music(k, { vol = .5, fade = 1.5, dur = 0 } = {}) {
@@ -48,8 +49,7 @@ const SND = {
   good: [1.8, .2, .4, t => { t(523, .1, .5); t(784, .08, .7, 'sine', 0, .012, .1); }], bad: [1.4, .22, .35, t => { t(196, .14, .5, 'triangle', 150); t(233, .08, .6, 'triangle', 178, .012, .07); }],
   hurt: [1.2, .34, .35, (t, a) => { t(210, .3, .28, 'triangle', 105); a(.3, .16, 600, .8); }], card: [2.4, .24, .5, (t, a) => { a(.3, .35, 700, .7, 1900, 0, 'bandpass', .08); t(147, .22, 1.3, 'triangle', 139, .03, .15); }],
   rumble: [3, .45, .45, (t, a) => { a(1, 1.6, 300, .5, 120, 0, 'lowpass', .12); a(.35, .5, 700, .7, 260, .25); }], water: [2.6, .28, .5, (t, a) => { a(.5, 1.4, 420, .8, 1100, 0, 'bandpass', .25); for (let i = 0; i < 5; i++) t(380 + i * 90, .06, .12, 'sine', 700 + i * 90, .012, .3 + i * .17); }],
-  gas: [2.6, .16, .4, (t, a) => a(.5, 1.6, 1700, .7, 1000, 0, 'bandpass', .3)], horror: [3, .3, .6, (t, a) => { t(620, .1, 1.4, 'triangle', 170, .3); t(657, .1, 1.4, 'triangle', 155, .3); a(.2, 1.2, 800, 2.5, 280, 0, 'bandpass', .3); }],
-  clic1: [3.8, .34, .7, cri('clic1')], clic2: [3.8, .34, .7, cri('clic2')], rale: [3.6, .6, .7, cri('rale')],
+  gas: [2.6, .16, .4, (t, a) => a(.5, 1.6, 1700, .7, 1000, 0, 'bandpass', .3)],
   boom: [2.8, .55, .5, (t, a) => { a(1, 1.1, 1000, .5, 130, 0, 'lowpass', .006); t(170, .5, .6, 'sine', 96); }], win: [3.6, .3, .5, t => [392, 494, 587, 784].forEach((f, i) => t(f, .1, 1.4, 'sine', 0, .02, i * .16))], lose: [4, .3, .5, t => [294, 277, 220, 147].forEach((f, i) => t(f, .14, 1.6, 'triangle', 0, .03, i * .3))],
 };
 function trim(b, peak) { let m = 0; for (let c = 0; c < b.numberOfChannels; c++) for (const v of b.getChannelData(c)) m = Math.max(m, Math.abs(v)); const n = b.length, e = Math.min(n, b.sampleRate * .15 | 0); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= peak / (m || 1) * Math.min(1, (n - 1 - i) / e); } return b; }
@@ -65,7 +65,9 @@ export async function ambience(rate, L = 20, X = 3) {
 }
 export const names = Object.keys(SND);
 export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'step' || k === 'dice' || k === 'key' ? .93 + Math.random() * .14 : 1)]));
-/* sur le plateau : claquements puis cri strident, 1,2 s après (deux variantes) ; attaque plein écran : le râle */
-export const cry = (v = .6) => play(Math.random() < .5 ? 'clic1' : 'clic2', .96 + Math.random() * .08, v * (.8 + Math.random() * .2));
-export const attack = () => play('rale');
+/* créatures (fichiers son/, rauques et secs) ; sur le plateau : claquements puis souffle, ou grondement, 1,6 s après le signal (la gueule s'ouvre à ce moment, scene.js) ;
+   attaque plein écran : grondement sourd sur l'ombre, puis l'attaque quand le visage surgit (style.css, 38 % de 2,3 s) */
+export const cry = (v = .6) => { const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
+sfx.horror = () => play('grogne', .9 + Math.random() * .1, .7);
+export const attack = () => { play('grogne', .8, .35); play('attaque', 1, 1.7, .88); };
 export const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
