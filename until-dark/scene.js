@@ -21,7 +21,7 @@ function tileTex(t) {
 function token(ic, on, dice) {
   return made('k' + ic + on + (dice || ''), dice ? 220 : 96, 96, (g, w, h) => {
     const c = TINT[ic] || '#cfe2f0'; g.beginPath(); g.roundRect(5, 5, w - 10, h - 10, h / 2 - 5);
-    const f = g.createLinearGradient(0, 0, w * .6, h); f.addColorStop(0, on ? c : 'rgba(34,58,76,.94)'); f.addColorStop(1, on ? c : 'rgba(7,14,21,.94)'); g.fillStyle = f; g.fill();
+    const f = g.createLinearGradient(0, 0, w * .6, h); f.addColorStop(0, on ? c : 'rgba(78,46,20,.94)'); f.addColorStop(1, on ? c : 'rgba(20,10,4,.94)'); g.fillStyle = f; g.fill();
     const b = g.createLinearGradient(0, 0, w, h); b.addColorStop(0, 'rgba(255,255,255,.9)'); b.addColorStop(.4, on ? 'rgba(255,255,255,.35)' : c + '66'); b.addColorStop(1, 'rgba(255,255,255,.45)'); g.lineWidth = 3.5; g.strokeStyle = b; g.stroke();
     drawIcon(g, ic, 48, 48, 52, on ? '#08131b' : c, 2.1); if (dice) dice.forEach((v, i) => drawDie(g, v, 102 + i * 56, 48, 44, on ? '#08131b' : c));
   });
@@ -79,7 +79,8 @@ export function flash(x, y, c) { fl.push({ x, y, c: rgbOf(c), k: 1 }); }
 export function setGhost(t) { ghost = t; }
 export function setSlots(l) { slots = l; }
 export function focus(x, y, d) { want = [x, y]; if (d) wantZ = d; }
-export function nudge(x, y, d) { want[0] += x; want[1] += y; wantZ = d; look = [...want]; z = d; }
+/* portrait touché : centre la vue sur le personnage, de près si l'on voyait toute la grotte */
+export function center(x, y) { want = [x, y]; wantZ = Math.min(wantZ, 11); }
 export function fit(s) {
   const T = Object.values(s.tiles), X = T.map(t => t.x - t.y), Y = T.map(t => t.x + t.y), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), p = (a + b) / 2, q = (c + d) / 2;
   const u = Math.min(Math.max(200, W - off[0] - off[1]) / ((b - a + 2.2) * HW), (H - 40) / ((d - c + 2.6) * HH)); focus((p + q) / 2, (q - p) / 2, Math.max(6, Math.min(34, H * 3.3 / u)));
@@ -96,7 +97,7 @@ export function clear() { st = null; pawns = {}; horrors = {}; slots = []; ghost
 export function init(c, cb) {
   cv = c; g = cv.getContext('2d', { alpha: false }); dark = mk(8, 8); dg = dark.getContext('2d'); onFrame = cb.frame; onTap = cb.tap; onCry = cb.cry;
   size(); addEventListener('resize', size); for (let i = 0; i < 46; i++) dust.push([Math.random(), Math.random(), .4 + Math.random(), Math.random() * 7]);
-  gestures(cv); requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); if (!document.hidden && !document.querySelector('.deck, .intro')) tick(t); });  // décor figé derrière le choix des personnages : toute la puissance va aux cartes
+  gestures(cv); requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); if (!document.hidden && !document.querySelector('.deck, .intro, .tbg')) tick(t); });  // plateau figé quand un écran le couvre
 }
 function size() { W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, cap); cv.width = W * dpr; cv.height = H * dpr; dark.width = Math.ceil(W / 4); dark.height = Math.ceil(H / 4); }
 const spr = (i, x, y, w, h = w) => g.drawImage(i, x - w / 2, y - h / 2, w, h);
@@ -108,11 +109,14 @@ function tick(t) {
   const dw = 2 * HW * u * .99, block = (i, x, y, up = 0) => g.drawImage(i, sx(x, y) - dw / 2, sy(x, y) - (RISE + .25) * dw - up, dw, dw * i.height / i.width);
   const diamond = (x, y, k) => { const X = sx(x, y), Y = sy(x, y), a = HW * u * k, b = HH * u * k; g.beginPath(); g.moveTo(X, Y - b); g.lineTo(X + a, Y); g.lineTo(X, Y + b); g.lineTo(X - a, Y); g.closePath(); };
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; g.fillStyle = '#03080d'; g.fillRect(0, 0, W, H);
+  // roche sombre sous les parties à découvrir, fixée au plateau (image raccordable art/fond-roche)
+  const fond = ART.img['fond-roche']; if (fond) { tex.fond ||= g.createPattern(fond, 'repeat'); const f = u * 4.6 / fond.width; tex.fond.setTransform(new DOMMatrix([f, 0, 0, f, sx(0, 0), sy(0, 0)])); g.fillStyle = tex.fond; g.fillRect(0, 0, W, H); }
+  if (st) for (const t of Object.values(st.tiles)) if (vis(t.x, t.y)) spr(glow('0,0,0'), sx(t.x, t.y), sy(t.x, t.y) + u * .16, u * 3, u * 1.7);   // ombre des tuiles sur la roche
   let built = 0; // temps passé à fabriquer des tuiles dans cette image : le reste attend la suivante
   const lit = []; // [x, y, rayon, force, couleur]
   if (st) {
     for (const t of Object.values(st.tiles).concat(ghost ? [{ ...ghost, gh: 1 }] : []).sort((a, b) => a.x + a.y - b.x - b.y)) { if (!vis(t.x, t.y)) continue; const key = t.x + ',' + t.y; let f = falls[key] || 0; if (f) { f = falls[key] = Math.max(0, f - dt * 3); if (!f) { delete falls[key]; shake = Math.max(shake, .5); } }
-      if (t.gh) { g.shadowColor = 'rgba(150,220,255,.8)'; g.shadowBlur = 24; block(tileTex(ghost), t.x, t.y, u * (.07 + Math.sin(s * 3) * .02)); g.shadowBlur = 0; lit.push([t.x, t.y, 1.1, .9, '190,230,255']); continue; }
+      if (t.gh) { g.shadowColor = 'rgba(255,205,135,.8)'; g.shadowBlur = 24; block(tileTex(ghost), t.x, t.y, u * (.07 + Math.sin(s * 3) * .02)); g.shadowBlur = 0; lit.push([t.x, t.y, 1.1, .9, '190,230,255']); continue; }
       const o = { ...t, o: open(st, t) }; if (!tex[texKey(o)]) { if (built > 14) continue; const b0 = performance.now(); tileTex(o); built += performance.now() - b0; } g.globalAlpha = 1 - f * .7; block(tileTex(o), t.x, t.y, f * f * u * 1.3); g.globalAlpha = 1;
       if (t.type === 'exit') lit.push([t.x, t.y, 1.5, .95, '255,226,165']); if (t.type === 'horror') lit.push([t.x, t.y, .7, .3 + Math.sin(s * 1.7 + t.y) * .12, '255,45,40']); if (t.type === 'gas' && st.gas) lit.push([t.x, t.y, .85, .62 + Math.sin(s * 1.3 + t.x) * .12, '125,230,95']); if (t.flooded) lit.push([t.x, t.y, .8, .32, '70,190,255']); }
   }
@@ -128,7 +132,7 @@ function tick(t) {
     for (const t of Object.values(st.tiles).concat(ghost || [])) if (!['plain', 'start'].includes(t.type) && vis(t.x, t.y)) { let lift; const on = !!(t.flooded || t.rubble || (t.type === 'gas' && st.gas)), i = token(TYPE_ICON[t.type], on, t.dice), h = Math.max(17, u * (on ? .235 : .19)); lift = t === ghost ? u * .07 : 0; tk(i, sx(t.x, t.y), sy(t.x, t.y) - u * .33 - lift, h); if (t.rope) tk(token('rope', true), sx(t.x, t.y) + u * .42, sy(t.x, t.y) - u * .17, h); }
     for (const b in st.blasts) { const [p, a] = b.split('|'), [x, y] = p.split(',').map(Number); tk(token('dynamite', true), ...project(x + (a === 'h' ? .5 : 0), y + (a === 'v' ? .5 : 0)), Math.max(17, u * .22)); }
   }
-  for (const q of slots) { const a = .55 + Math.sin(s * 3) * .25, w = u * (q.tile ? .9 : .86); g.strokeStyle = `rgba(150,218,255,${a})`; g.lineWidth = q.tile ? 2.5 : 1.6; g.setLineDash(q.tile ? [] : [7, 7]); diamond(q.x, q.y, w / u); if (!q.tile) { g.fillStyle = 'rgba(80,160,210,.09)'; g.fill(); } g.stroke(); } g.setLineDash([]);
+  for (const q of slots) { const a = .55 + Math.sin(s * 3) * .25, w = u * (q.tile ? .9 : .86); g.strokeStyle = `rgba(255,200,125,${a})`; g.lineWidth = q.tile ? 2.5 : 1.6; g.setLineDash(q.tile ? [] : [7, 7]); diamond(q.x, q.y, w / u); if (!q.tile) { g.fillStyle = 'rgba(230,140,50,.09)'; g.fill(); } g.stroke(); } g.setLineDash([]);
   const men = [...Object.values(pawns).map(p => [p.p[0] + p.p[1], () => man(p, u, s)]), ...Object.values(horrors).map(h => [h.p[0] + h.p[1], () => creature(h, u, s)])]; men.sort((a, b) => a[0] - b[0]).forEach(m => m[1]());
   g.globalCompositeOperation = 'lighter'; for (const f of [...fl]) { f.k -= dt * 1.4; if (f.k <= 0) { fl.splice(fl.indexOf(f), 1); continue; } g.globalAlpha = f.k; spr(glow(f.c), ...project(f.x, f.y), u * (1.6 + (1 - f.k) * 1.4)); }
   for (const d of dust) { g.globalAlpha = .1 + .12 * Math.sin(s * d[2] + d[3]); if (g.globalAlpha > 0) spr(glow('150,210,255'), ((d[0] + s * .004 * d[2] - cx * .03) % 1 + 1) % 1 * W, ((d[1] + Math.sin(s * .1 + d[3]) * .03 - cy * .03) % 1 + 1) % 1 * H, 5 * d[2] + 2); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;

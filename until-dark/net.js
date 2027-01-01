@@ -12,6 +12,7 @@ async function connect() {
   const app = F.initializeApp(CFG); db = F.initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
   uid = (await F.signInAnonymously(F.getAuth(app))).user.uid; return uid;
 }
+/* chaque document porte aussi le prénom et, si le joueur l'a choisie, sa photo réduite (pic) */
 /* renvoie {uid, docs, put(partie), leave()} ; on(docs) à chaque changement */
 export async function open(code, me, on, fail) {
   if (code === 'LOCAL') return local(me, on);

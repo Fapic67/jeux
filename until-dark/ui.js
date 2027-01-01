@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 47;
+export const APPV = 48;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -16,7 +16,7 @@ const pips = (n, cls = '') => n ? `<span class="ap">${`<i class="${cls}"></i>`.r
 const ids = Object.keys(WHO);
 
 let room = null, code = '', scr = 'home', G = null, V = null, gid = null, cfg = null, done = [], Q = [], playing = false, mode = null, pl = null, log = [], takeover = false, busyOpen = false;
-let me = localStorage.gr_name || '';
+let me = localStorage.gr_name || '', sel = -1, majPrete = false;   // sel : personnage choisi dans la colonne des portraits
 
 /* ---- outils d'écran ---- */
 /* l'horreur surgit en plein écran : à sa première apparition dans la partie, puis quand elle attrape quelqu'un */
@@ -50,31 +50,48 @@ const demo = type => ({ n: 200 + Object.keys(TILE).indexOf(type), type, sh: DEMO
 const logo = () => { const [a, b] = NAME.split(' '); return `<h1 aria-label="${NAME}">${a}<b>${[...b].map(l => `<i>${l}</i>`).join('')}</b></h1>`; };
 /* écran-titre : deux images superposées, lampe éteinte et lampe allumée ; la lampe meurt avec la dernière lettre */
 function title() {
+  if (majPrete) return location.reload();
   scr = 'title'; document.body.className = 'inmenu'; tgs.innerHTML = '';
-  app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button><button class="btn vid" data-a="intro">${svg('film')}Intro</button></div></section>`;
+  app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button><button class="btn vid" data-a="intro">${svg('film')}Intro</button></div><button class="btn rouage" data-a="settings">${svg('gear')}Settings</button></section>`;
 }
+/* décor de tous les écrans d'avant partie : celui de l'écran-titre, assombri */
+const decor = '<div class="tbg sombre"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div>';
+const retour = a => `<button class="ico glass ret" data-a="${a}" aria-label="Retour">${svg('back')}</button>`;
 function home() {
-  scr = 'home'; document.body.className = 'inmenu'; tgs.innerHTML = ''; S.insets(0, 0); S.wander(true); showcase();
-  const last = localStorage.gr_room;
-  app.innerHTML = `<section class="home"><div>${logo()}<p class="tag">Quelque part sous la roche, une sortie. Trouvez-la avant que les lampes s’éteignent.</p></div>
-  <div class="card glass lens"><label class="field">${svg('user')}<input id="nm" maxlength="14" placeholder="Ton prénom" value="${esc(me)}" autocomplete="off"></label>
-  ${last ? `<button class="btn main" data-a="resume">Reprendre la partie</button><button class="btn" data-a="create">Créer une partie</button>` : `<button class="btn main" data-a="create">Créer une partie</button>`}
-  <label class="field code"><input id="cd" maxlength="7" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="join">Rejoindre</button></label>
-  <div class="row"><button class="btn sp" data-a="solo">Seul</button><button class="ico btn" data-a="book" aria-label="Règles">${svg('book')}</button><button class="ico btn" data-a="snd" aria-label="Son">${svg(A.on ? 'sound' : 'mute')}</button></div>
-  <button class="tog" role="switch" aria-checked="${localStorage.gr_nointro !== '1'}" data-a="autointro">${svg('film')}<span>Intro au lancement</span><i></i></button></div></section>`;
+  if (majPrete) return location.reload();
+  scr = 'home'; document.body.className = 'inmenu'; tgs.innerHTML = '';
+  app.innerHTML = `<section class="home choix">${decor}${retour('titre')}<div class="tuiles"><button class="glass lens" data-a="solo">${svg('user', 1.5)}Solo</button><button class="glass lens" data-a="multi">${svg('users', 1.5)}Multijoueur</button><button class="glass lens" data-a="book">${svg('book', 1.5)}Règles</button></div>
+  ${localStorage.gr_room ? '<button class="btn main" data-a="resume">Reprendre la partie</button>' : ''}</section>`;
+  lenses();
+}
+/* photo du joueur : facultative, réduite à 96 × 96 sur le téléphone, envoyée seulement aux joueurs de la partie. Celles des autres sont vérifiées avant affichage. */
+const PIC = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,40000}$/;
+const face = p => typeof p === 'string' && PIC.test(p) ? `<img src="${p}" alt="">` : svg('user');
+const ava = () => `<button class="ava" data-a="photo" aria-label="${localStorage.gr_photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${face(localStorage.gr_photo)}<u>${svg('camera', 2)}</u></button>`;
+function multi() {
+  scr = 'multi'; document.body.className = 'inmenu'; tgs.innerHTML = '';
+  app.innerHTML = `<section class="home choix">${decor}${retour('accueil')}<div class="card glass lens"><div class="row">${ava()}<label class="field sp"><input id="nm" maxlength="14" placeholder="Ton prénom" value="${esc(me)}" autocomplete="off"></label></div>
+  <button class="btn main" data-a="create">Créer une partie</button>
+  <label class="field code"><input id="cd" maxlength="7" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="join">Rejoindre</button></label></div></section>`;
   const q = new URLSearchParams(location.search).get('p'); if (q) $('#cd').value = N.cleanCode(q);
   lenses();
 }
-function showcase() {
-  const s = newGame({ seed: 41, cavers: ['leader', 'plongeur', 'grimpeur', 'garde'] }); let k = 0;
-  for (let i = 0; i < 400 && k < 26; i++) { const L = legal(s), e = L.find(l => l.a === 'place') ? L.filter(l => l.a === 'place')[i % L.filter(l => l.a === 'place').length] : L.filter(l => l.a === 'explore')[i % 2] || L.filter(l => l.a === 'explore')[0] || (i % 3 ? L.filter(l => l.a === 'move')[i % 3] : null) || L.find(l => l.a === 'end') || L[0]; if (e.a === 'place') k++; apply(s, e); s.cavers.forEach(c => { c.hp = c.max; }); if (s.phase !== 'play') break; }
-  s.gas = true; S.clear(); S.sync(s, 0); const c = s.cavers[0]; S.fit(s); S.nudge(.3, .3, 11);
+function choisirPhoto() {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = () => { const f = i.files[0]; if (!f) return; const u = URL.createObjectURL(f), m = new Image(); m.onerror = () => { URL.revokeObjectURL(u); toast('Image illisible'); };
+    m.onload = () => { const c = document.createElement('canvas'), w = m.naturalWidth, h = m.naturalHeight, k = Math.min(w, h); c.width = c.height = 96; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(m, (w - k) / 2, (h - k) * .35, k, k, 0, 0, 96, 96); URL.revokeObjectURL(u); photo(c.toDataURL('image/jpeg', .82)); }; m.src = u; };
+  i.click();
+}
+function photo(p) { if (p) localStorage.gr_photo = p; else delete localStorage.gr_photo; close(); const b = $('.ava'); if (b) b.outerHTML = ava(); }
+function reglages() {
+  const t = (a, ic, n, on) => `<button class="tog" role="switch" aria-checked="${on}" data-a="${a}">${svg(ic)}<span>${n}</span><i></i></button>`;
+  open(`<div class="modal glass menu regl"><h2>Settings</h2>${t('son', 'sound', 'Son', A.on)}${t('autointro', 'film', 'Intro au lancement', localStorage.gr_nointro !== '1')}</div>`);
 }
 const named = () => { me = ($('#nm')?.value || '').trim(); if (!me) { $('#nm').focus(); toast('Écris ton prénom d’abord'); return false; } localStorage.gr_name = me; return true; };
 async function enter(c, opt = {}) {
   if (busyOpen) return; busyOpen = true; A.start(); landscape(); if (c !== 'LOCAL') toast('Connexion…');
   try {
-    const base = { v: 1, name: me || 'Moi' }; if (opt.host) Object.assign(base, { host: true, diff: 'normal', cfg: null, picks: {}, ev: null }); if (opt.resume) base.resume = true;
+    const base = { v: 1, name: me || 'Moi' }; if (c !== 'LOCAL') base.pic = localStorage.gr_photo || null; if (opt.host) Object.assign(base, { host: true, diff: 'normal', cfg: null, picks: {}, ev: null }); if (opt.resume) base.resume = true;
     code = c; gid = null; cfg = null; room = await N.open(c, base, changed, e => { console.warn(e); toast('Connexion perdue, nouvel essai…'); });
     if (c === 'LOCAL' && !room.docs.moi.host) await room.put({ host: true, diff: 'normal', picks: {} });
     localStorage.gr_room = c; if (c !== 'LOCAL') history.replaceState(null, '', '?p=' + c); $('#toast').classList.remove('on'); changed(room);
@@ -128,12 +145,12 @@ function lobby() {
   const fresh = scr !== 'lobby' || !document.querySelector('.deck'); scr = 'lobby'; document.body.className = 'inmenu'; tgs.innerHTML = '';
   const [hu, h] = host(), mine = hu === room.uid, P = picks(), n = Object.keys(P).length, me = room.uid;
   if (fresh) {
-    app.innerHTML = `<section class="lobby"><div class="col"><header><button class="ico glass" data-a="leave" aria-label="Retour">${svg('back')}</button>${room.local ? '<h2>L’équipe</h2>' : `<div class="rcode glass">${code}<button class="btn" data-a="share" aria-label="Inviter">${svg('share')}<span>Inviter</span></button></div>`}</header>
+    app.innerHTML = `<section class="lobby">${decor}<div class="col"><header><button class="ico glass" data-a="leave" aria-label="Retour">${svg('back')}</button>${room.local ? '<h2>L’équipe</h2>' : `<div class="rcode glass">${code}<button class="btn" data-a="share" aria-label="Inviter">${svg('share')}<span>Inviter</span></button></div>`}</header>
     <div class="players"></div><div class="seg"></div><button class="btn main" data-a="start"></button></div>
     <div class="deck">${ids.map(id => `<article class="pcard" data-card="${id}" data-a="see" data-id="${id}">${sheet(id, null, `<button class="btn" data-a="pick" data-id="${id}"></button>`)}<i class="shade"></i></article>`).join('')}</div></section>`;
     const deck = $('.deck'); deck.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {})); hold(deck); grab = null; vit = 0; at = aim; lay();
   }
-  $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}"><h3>${esc(d.name)}</h3><div class="mine">${l.map(id => `<button data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
+  $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}">${room.local ? (l.length ? '' : '<p>Choisis de quatre à six spéléos.</p>') : `<h3><span class="ava">${face(d.pic)}</span>${esc(d.name)}</h3>`}<div class="mine">${l.map(id => `<button data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
   for (const c of document.querySelectorAll('.pcard')) { const id = c.dataset.card, p = P[id], own = p && p.u === me, b = c.querySelector('[data-a=pick]'); c.classList.toggle('own', !!own); c.classList.toggle('oth', !!p && !own); b.disabled = !!p && !own; b.classList.toggle('main', !p); b.textContent = own ? 'Retirer' : p ? 'Pris par ' + (room.docs[p.u]?.name || '…') : 'Sélectionner'; }
   const seg = $('.seg'); seg.inert = !mine; seg.innerHTML = Object.entries(DIFF).map(([k, v]) => `<button data-a="diff" data-id="${k}" class="${h.diff === k ? 'on' : ''}">${v}</button>`).join('');
   const go = $('[data-a=start]'); go.disabled = !(mine && n >= 4 && n <= 6); go.textContent = n < 4 ? `Encore ${4 - n} spéléo${n < 3 ? 's' : ''}` : n > 6 ? 'Six spéléos au plus' : mine ? `Descendre à ${n}` : 'En attente de ' + h.name;
@@ -146,7 +163,7 @@ function launch() {
 
 /* ---- partie : événements ---- */
 function start(c) {
-  cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; document.body.className = ''; close();
+  cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; sel = -1; document.body.className = ''; close();
   G = newGame(c); V = G; S.clear(); S.wander(false); S.insets(96, Math.min(276, innerWidth * .34)); S.sync(G, G.turn); S.focus(0, 0, 11); app.innerHTML = '<div class="hud"></div>'; const had = events().length; merge(had > 0); if (!had) { A.sfx.turn(); say(`${WHO[cur(G).id].n} ouvre la marche`); } hud(); S.focus(cur(G).x, cur(G).y, 10.3);
 }
 function events() { const L = []; for (const [uid, d] of Object.entries(room.docs)) if (d.ev && d.ev.gid === gid) for (const j of d.ev.l) { const o = JSON.parse(j); L.push({ n: o.n, uid, own: !o.tk, e: o.e, k: uid + j }); } return sortEvents(L); }
@@ -194,7 +211,7 @@ async function play() {
       case 'horrors': S.fit(V); ms = 400; break; case 'horrorNew': ms = 1500; if (scared !== gid) { scared = gid; scare(); ms = 2500; } else A.sfx.horror(); S.focus(f.x, f.y); S.flash(f.x, f.y, 0xff2a1a); say('Une horreur sort de sa tanière'); break;
       case 'horrorMove': S.focus(f.x, f.y); ms = 520; break; case 'horrorGone': say('Une horreur perd la trace'); ms = 300; break;
       case 'dead': A.sfx.horror(); A.buzz(300); say(`${cn(V, f.who)} disparaît dans le noir`); ms = 1000; break; case 'discard': say(`${TILE[f.tile.type][0]} défaussée`); ms = 300; break;
-      case 'turn': takeover = false; S.focus(c.x, c.y, 10.3); if (owner(c) === room.uid) { A.sfx.turn(); A.buzz([20, 50, 20]); } ms = 380; break;
+      case 'turn': takeover = false; sel = -1; S.focus(c.x, c.y, 10.3); if (owner(c) === room.uid) { A.sfx.turn(); A.buzz([20, 50, 20]); } ms = 380; break;
       case 'end': ms = 300; break;
     }
     hud(); if (ms) await wait(fast ? ms * .25 : ms); el && el.remove();
@@ -219,7 +236,8 @@ function hud() {
     const by = {}; L.forEach(l => (by[l.a] ||= []).push(l)); const ap = `<span class="ap">${'<i></i>'.repeat(Math.max(0, s.ap))}${'<i class="u"></i>'.repeat(Math.max(0, 2 + (s.exerted ? 1 : 0) - s.ap - (s.lead ? 1 + (s.exerted ? 1 : 0) : 0)))}</span>`;
     dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}<div class="acts">${DOCK.filter(a => by[a]).map(a => `<button class="act ${mode === a ? 'on' : ''}" data-a="do" data-id="${a}">${svg(ACT[a][1])}${a === 'heal' && c.id === 'medecin' ? 'Soigner' : ACT[a][0]}${pips(Math.min(...by[a].map(l => l.cost)))}</button>`).join('')}${by.exert ? `<button class="act sp1" data-a="do" data-id="exert">${svg('exert')}Effort</button>` : ''}</div>${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
-  H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<button class="chip ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>`; }).join('')}</div>
+  const vu = sel < 0 && c ? c.i : sel;
+  H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
   <div class="top glass lens"><span class="t ${left < 5 ? 'low' : ''}">${svg('lamp', 2)}${left}</span><div class="lampbar"><i style="width:${left / s.total * 100}%"></i></div><span>${svg('tiles', 2)}${stack}</span></div>
   ${card ? `<button class="hz glass" data-a="card" style="color:${TINT[card[1]]}">${svg(card[1], 2)}${card[0]}</button>` : ''}
   <div class="tr"><button class="ico glass" data-a="fit" aria-label="Voir toute la grotte">${svg('target')}</button><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
@@ -227,10 +245,10 @@ function hud() {
   lastNow = c ? c.i : -1; targets(mine ? L : []); lenses();
 }
 function placing() {
-  const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0 }; }
+  const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0 }; S.focus(p.x, p.y); }
   const q = o[pl.i], t = q.tile, r = q.rots[pl.k % q.rots.length]; pl.r = r;
-  S.setGhost({ ...t, x: p.x, y: p.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? p.d : undefined }); S.focus(p.x, p.y);
-  return `<div class="place glass lens"><div class="tpick">${o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('')}</div><div><h3 style="font-size:25px">${TILE[t.type][0]}</h3><p style="font-size:13px;color:#c0d3df;margin-top:4px;line-height:1.3">${TILE[t.type][2]}</p></div>
+  S.setGhost({ ...t, x: p.x, y: p.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? p.d : undefined });
+  return `<div class="place glass lens"><div class="tpick">${o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('')}</div><div><h3 style="font-size:25px">${TILE[t.type][0]}</h3><p style="font-size:13px;color:#dcc6a8;margin-top:4px;line-height:1.3">${TILE[t.type][2]}</p></div>
   <div class="row" style="width:100%">${legal(G).some(l => l.a === 'redraw') ? `<button class="btn" data-a="redraw" aria-label="Piocher une autre tuile" style="padding:0 13px">${svg('tiles')}${G.redraws}</button>` : ''}${q.rots.length > 1 ? `<button class="btn" data-a="rot" aria-label="Tourner" style="padding:0 15px">${svg('rotate')}</button>` : ''}<button class="btn main sp" data-a="put">${p.go ? 'Entrer' : 'Poser'}</button></div></div>`;
 }
 let TG = [];
@@ -257,20 +275,23 @@ function book() {
 
 /* ---- commandes ---- */
 const DO = {
-  enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); setTimeout(home, 420); },
+  enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); const q = new URLSearchParams(location.search).get('p'); setTimeout(q && N.cleanCode(q) !== localStorage.gr_room ? multi : home, 420); },
+  titre() { A.sfx.tap(); title(); }, accueil() { me = $('#nm')?.value.trim() || me; A.sfx.tap(); home(); }, multi() { A.sfx.tap(); multi(); }, settings: reglages,
+  son(b) { A.toggle(); b.setAttribute('aria-checked', A.on); },
+  photo() { if (!localStorage.gr_photo) return choisirPhoto(); open(`<div class="modal glass menu"><button class="btn" data-a="photo2">${svg('camera')}Changer la photo</button><button class="btn" data-a="photo0">${svg('close')}Retirer la photo</button></div>`); }, photo2: choisirPhoto, photo0() { photo(null); },
   /* au lancement de l'application (boot), et par le bouton de l'écran-titre ; elle ramène toujours à l'écran-titre */
   intro() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); scr = 'intro'; app.innerHTML = ''; INTRO.play().then(title); }, pass() { INTRO.skip(); },
   autointro(b) { const off = localStorage.gr_nointro !== '1'; if (off) localStorage.gr_nointro = '1'; else delete localStorage.gr_nointro; b.setAttribute('aria-checked', !off); A.sfx.tap(); },
-  close, full: landscape, snd(b) { A.toggle(); b.innerHTML = svg(A.on ? 'sound' : 'mute'); }, snd2() { A.toggle(); DO.menu(); },
+  close, full: landscape, snd2() { A.toggle(); DO.menu(); },
   create() { if (named()) enter(N.newCode(), { host: true }); }, join() { const c = N.cleanCode($('#cd').value); if (c.length !== 6) return toast('Le code a six caractères'); if (named()) enter(c); },
-  solo() { me = $('#nm').value.trim() || me; enter('LOCAL', { host: true }); }, resume() { me = $('#nm').value.trim() || me; enter(localStorage.gr_room, { resume: true }); },
+  solo() { enter('LOCAL', { host: true }); }, resume() { enter(localStorage.gr_room, { resume: true }); },
   book, tab(b) { tab = b.dataset.id; book(); }, leave() { leave(true); }, quit() { leave(true); }, pause() { leave(false); },
   async share() { const url = location.origin + location.pathname + '?p=' + code; try { await navigator.share({ title: NAME, text: `Rejoins l’expédition : ${code}`, url }); } catch { try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { toast(url); } } },
   see(b) { if (b.classList.contains('on')) return; toCard(ids.indexOf(b.dataset.id)); A.sfx.tap(); },
   pick(b) { const sel = b.dataset.id; const P = { ...(room.docs[room.uid].picks || {}) }; P[sel] = P[sel] ? 0 : Date.now(); A.sfx.good(); room.put({ picks: P }); lobby(); },
   diff(b) { room.put({ diff: b.dataset.id }); lobby(); }, start: launch,
-  again() { close(); room.put({ cfg: null, ev: null }); gid = null; G = V = null; S.wander(true); showcase(); lobby(); },
-  who(b) { const c = V.cavers[b.dataset.id]; S.focus(c.x, c.y); open(`<div class="modal sheetm">${sheet(c.id, c)}</div>`); }, card() { const [n, i, d] = CARD[V.card.replace(/2$/, '')]; open(`<div class="modal glass tcard"><div style="color:${TINT[i]};font-size:58px">${svg(i, 1.4)}</div><div><h2>${n}</h2><p>${d}</p></div></div>`); },
+  again() { close(); room.put({ cfg: null, ev: null }); gid = null; G = V = null; S.wander(true); lobby(); },
+  who(b) { const c = V.cavers[b.dataset.id]; sel = c.i; A.sfx.tap(); S.center(c.x, c.y); hud(); }, fiche(b) { const c = V.cavers[b.dataset.id]; open(`<div class="modal sheetm">${sheet(c.id, c)}</div>`); }, card() { const [n, i, d] = CARD[V.card.replace(/2$/, '')]; open(`<div class="modal glass tcard"><div style="color:${TINT[i]};font-size:58px">${svg(i, 1.4)}</div><div><h2>${n}</h2><p>${d}</p></div></div>`); },
   fit() { S.fit(V); }, take() { takeover = true; hud(); },
   menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
   do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
@@ -301,15 +322,26 @@ addEventListener('deviceorientation', e => {
 });
 /* bouton retour de l'appli Android : vrai = le jeu s'en est occupé */
 document.body.addEventListener('scare', () => scare());
-window.grBack = () => { if (INTRO.running()) { INTRO.skip(); return true; } if (over.classList.contains('on')) { if (!over.dataset.lock) close(); return true; } if (scr === 'title') return false; if (scr === 'home') { title(); return true; } scr === 'lobby' ? DO.leave() : DO.menu(); return true; };
+window.grBack = () => { if (INTRO.running()) { INTRO.skip(); return true; } if (over.classList.contains('on')) { if (!over.dataset.lock) close(); return true; } if (scr === 'title') return false; if (scr === 'home') { title(); return true; } if (scr === 'multi') { DO.accueil(); return true; } scr === 'lobby' ? DO.leave() : DO.menu(); return true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.dataset.lock) close(); if (e.key === 'Enter' && e.target.id === 'cd') DO.join(); });
 addEventListener('resize', () => { if (scr === 'game') { S.insets(96, Math.min(276, innerWidth * .34)); hud(); } else lenses(); });
 function tapTile(x, y) { if (scr !== 'game' || !V || over.classList.contains('on')) return; const t = V.tiles[x + ',' + y]; if (t) info(t); }
 
 S.init($('#gl'), { frame, tap: tapTile, cry: () => A.cry(.55) });
-/* lancement : l'intro d'abord, sauf réglage contraire (écran du prénom) ou simple rechargement de la page */
-if (localStorage.gr_nointro === '1' || sessionStorage.gr_vu) title(); else { scr = 'intro'; document.body.className = 'inmenu'; A.start(); INTRO.play().then(() => { sessionStorage.gr_vu = '1'; title(); }); }
-ART.load().then(() => { if (Object.keys(ART.img).length && scr === 'home') home(); }); document.fonts.ready.then(lenses);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
-fetch('version.json', { cache: 'no-store' }).then(r => r.json()).then(j => { if (j.v > APPV && Date.now() - (localStorage.gr_upd | 0) * 1000 > 3e5) { localStorage.gr_upd = Date.now() / 1000 | 0; navigator.serviceWorker?.getRegistration().then(r => r && r.update()).finally(() => setTimeout(() => location.reload(), 1200)); } }).catch(() => {});
+/* mise à jour forcée : au lancement, si version.json annonce plus récent, le jeu attend la nouvelle version (sw.js) puis se recharge dessus. Sans réseau, ou au-delà de 40 s, il démarre avec l'ancienne.
+   Une version prête en cours de partie attend le retour à l'accueil ou à l'écran-titre. */
+const SW = 'serviceWorker' in navigator && location.protocol === 'https:' ? navigator.serviceWorker : null;
+async function miseAJour() {
+  if (!SW) return; const avait = !!SW.controller; let pret; const change = new Promise(ok => pret = ok);
+  SW.addEventListener('controllerchange', () => { if (!avait) return; majPrete = true; pret(true); });
+  const delai = ms => new Promise(ok => setTimeout(ok, ms)), reg = SW.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
+  const j = await Promise.race([fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).catch(() => null), delai(2500)]);
+  if (!j || !(j.v > APPV) || !avait) return;
+  app.innerHTML = '<section class="home choix">' + decor + '<p class="maj">Mise à jour…</p></section>'; document.body.className = 'inmenu';
+  const r = await reg; if (!r) return; await r.update().catch(() => {}); if (!majPrete && !r.installing && !r.waiting) return;
+  if (await Promise.race([change, delai(40000)])) { location.reload(); await new Promise(() => {}); }
+}
+/* puis l'intro d'abord, sauf réglage contraire (Settings) ou simple rechargement de la page */
+miseAJour().catch(console.warn).then(() => { if (localStorage.gr_nointro === '1' || sessionStorage.gr_vu) title(); else { scr = 'intro'; document.body.className = 'inmenu'; A.start(); INTRO.play().then(() => { sessionStorage.gr_vu = '1'; title(); }); } });
+ART.load(); document.fonts.ready.then(lenses);
 window.__t = { get G() { return G; }, legal: () => legal(G), get busy() { return playing; }, act, S, get room() { return room; } };
