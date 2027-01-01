@@ -221,7 +221,7 @@ export function legal(s) {
   }
   const canMove = [0, 1, 2, 3].some(d => { const u = canLeave(t, c, d) && linked(s, t, d); return u && (c.id === 'grimpeur' || (!u.rubble && u.type !== 'squeeze')) && (c.id === 'plongeur' || !u.flooded); });
   if (canMove && !s.free) { add('run', 2); if (c.id === 'medecin') add('sprint', 1); }
-  for (const o of s.cavers) if (!o.dead && !o.dive && o.x === c.x && o.y === c.y && o.hp < o.max) {
+  for (const o of s.cavers) if (!o.dead && !o.dive && o.x === c.x && o.y === c.y && o.hp < o.max && !(o.hp <= 0 && t.rubble)) {   // enseveli : il faut d'abord dégager l'éboulis
     if (c.id === 'medecin' && o !== c) add('heal', 1, { who: o.i }); else add('heal', 2, { who: o.i });
   }
   const dig = c.id === 'geologue' ? 1 : 2;

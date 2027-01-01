@@ -13,7 +13,7 @@ const open = (s, t) => t.o.map((o, d) => o || s.blasts[edge(t.x, t.y, d)] ? 1 : 
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function made(k, w, h, f, own) { if (!tex[k] && own) tex[k] = own(); if (!tex[k]) { const c = mk(w, h); f(c.getContext('2d'), w, h); tex[k] = c; } return tex[k]; }
 
-const texKey = t => ['t', t.n, t.x, t.y, t.o.join(''), t.r, t.a, !!t.flooded].join();
+const texKey = t => ['t', t.n, t.x, t.y, t.o.join(''), t.r, t.a, !!t.flooded, !!t.on].join();
 function tileTex(t) {
   return made(texKey(t), 1, 1, () => {}, () => iso(t, PX));
 }
@@ -92,7 +92,7 @@ const midX = () => W / 2 + (off[0] - off[1]) / 2, mid = () => H / 2 + (drift ? 0
 const sx = (x, y) => (x - cx - y + cy) * HW * unit() + midX(), sy = (x, y) => (x - cx + y - cy) * HH * unit() + mid();
 const back = (X, Y) => [(X / HW + Y / HH) / 2 / unit(), (Y / HH - X / HW) / 2 / unit()];   // écart à l'écran -> écart sur le plateau
 export const project = (x, y) => [sx(x, y), sy(x, y)];
-export function clear() { st = null; pawns = {}; horrors = {}; slots = []; ghost = null; fl = []; falls = {}; for (const k in tex) if (k[0] === 't') delete tex[k]; }
+export function clear() { st = null; pawns = {}; horrors = {}; slots = []; ghost = null; fl = []; falls = {}; for (const k in tex) if (k[0] === 't') delete tex[k]; for (const o of [chute, avant]) for (const k in o) delete o[k]; }
 
 export function init(c, cb) {
   cv = c; g = cv.getContext('2d', { alpha: false }); dark = mk(8, 8); dg = dark.getContext('2d'); onFrame = cb.frame; onTap = cb.tap; onCry = cb.cry;
@@ -117,9 +117,11 @@ function tick(t) {
   if (st) {
     for (const t of Object.values(st.tiles).concat(ghost ? [{ ...ghost, gh: 1 }] : []).sort((a, b) => a.x + a.y - b.x - b.y)) { if (!vis(t.x, t.y)) continue; const key = t.x + ',' + t.y; let f = falls[key] || 0; if (f) { f = falls[key] = Math.max(0, f - dt * 3); if (!f) { delete falls[key]; shake = Math.max(shake, .5); } }
       if (t.gh) { g.shadowColor = 'rgba(255,205,135,.8)'; g.shadowBlur = 24; block(tileTex(ghost), t.x, t.y, u * (.07 + Math.sin(s * 3) * .02)); g.shadowBlur = 0; lit.push([t.x, t.y, 1.1, .9, '190,230,255']); continue; }
-      const o = { ...t, o: open(st, t) }; if (!tex[texKey(o)]) { if (built > 14) continue; const b0 = performance.now(); tileTex(o); built += performance.now() - b0; } g.globalAlpha = 1 - f * .7; block(tileTex(o), t.x, t.y, f * f * u * 1.3); g.globalAlpha = 1;
-      if (t.type === 'exit') lit.push([t.x, t.y, 1.5, .95, '255,226,165']); if (t.type === 'horror') lit.push([t.x, t.y, .7, .3 + Math.sin(s * 1.7 + t.y) * .12, '255,45,40']); if (t.type === 'gas' && st.gas) lit.push([t.x, t.y, .85, .62 + Math.sin(s * 1.3 + t.x) * .12, '125,230,95']); if (t.flooded) lit.push([t.x, t.y, .8, .32, '70,190,255']); }
+      const o = { ...t, o: open(st, t), on: t.type === 'gas' && st.gas }; let im = tex[texKey(o)]; if (!im) { if (built > 14) im = avant[key]; else { const b0 = performance.now(); im = tileTex(o); built += performance.now() - b0; } } if (!im) continue; avant[key] = im;   // tuile qui change d'état : l'ancienne image reste en attendant la nouvelle
+      g.globalAlpha = 1 - f * .7; block(im, t.x, t.y, f * f * u * 1.3); g.globalAlpha = 1;
+      if (t.type === 'exit') lit.push([t.x, t.y, 1.5, .95, '255,226,165']); if (t.type === 'horror') lit.push([t.x, t.y, .7, .3 + Math.sin(s * 1.7 + t.y) * .12, '255,45,40']); if (t.type === 'gas' && st.gas) lit.push([t.x, t.y, .85, .62 + Math.sin(s * 1.3 + t.x) * .12, '125,230,95']); if (t.flooded) lit.push([t.x, t.y, .9, .5, '70,190,255']); }
   }
+  if (st) for (const t of Object.values(st.tiles)) if (t.flooded && vis(t.x, t.y)) for (let i = 0; i < 2; i++) { const v = (s * .22 + i * .5 + t.x * .37 + t.y * .21) % 1, X = sx(t.x, t.y) + (i ? .16 : -.12) * u, Y = sy(t.x, t.y) + (i ? .05 : -.03) * u; g.strokeStyle = `rgba(190,238,255,${(.5 * Math.sin(v * Math.PI)).toFixed(3)})`; g.lineWidth = 1 + u * .006; g.beginPath(); g.ellipse(X, Y, u * .34 * v, u * .17 * v, 0, 0, 7); g.stroke(); }   // ronds dans l'eau
   for (const id in pawns) { const p = pawns[id], on = p.c.i === act; p.go = Math.min(1, Math.hypot(p.to[0] - p.p[0], p.to[1] - p.p[1]) * 5); if (Math.abs(p.to[0] - p.p[0] - p.to[1] + p.p[1]) > .08) p.flip = p.to[0] - p.p[0] < p.to[1] - p.p[1]; mix(p.p, p.to, k * 1.3); if (p.c.hp) lit.push([p.p[0] - .2, p.p[1] - .2, on ? 1.5 : 1.05, on ? 1 : .7, '255,206,140']); }
   for (const h of Object.values(horrors)) { mix(h.p, h.to, k * .8); h.k += (1 - h.k) * k * .7; lit.push([h.p[0], h.p[1] - .1, 1, .5, '255,70,40']); }
   // obscurité percée par les lampes
@@ -129,17 +131,33 @@ function tick(t) {
   for (const [x, y, r, a, c] of lit) { g.globalAlpha = Math.max(0, a * .2); spr(glow(c), sx(x, y), sy(x, y), r * u * 2.3, r * u * 1.3); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   if (st && !drift) {
     const tk = (i, x, y, h) => spr(i, x, y, h * i.width / i.height, h);
-    for (const t of Object.values(st.tiles).concat(ghost || [])) if (!['plain', 'start'].includes(t.type) && vis(t.x, t.y)) { let lift; const on = !!(t.flooded || t.rubble || (t.type === 'gas' && st.gas)), i = token(TYPE_ICON[t.type], on, t.dice), h = Math.max(17, u * (on ? .235 : .19)); lift = t === ghost ? u * .07 : 0; tk(i, sx(t.x, t.y), sy(t.x, t.y) - u * .33 - lift, h); if (t.rope) tk(token('rope', true), sx(t.x, t.y) + u * .42, sy(t.x, t.y) - u * .17, h); }
+    for (const t of Object.values(st.tiles).concat(ghost || [])) if (!['plain', 'start'].includes(t.type) && vis(t.x, t.y)) { let lift; const on = !!(t.flooded || t.rubble || (t.type === 'gas' && st.gas)), i = token(TYPE_ICON[t.type], on, t.rubble ? null : t.dice), h = Math.max(17, u * (on ? .235 : .19)); lift = t === ghost ? u * .07 : 0; tk(i, sx(t.x, t.y), sy(t.x, t.y) - u * .33 - lift, h); if (t.rope) tk(token('rope', true), sx(t.x, t.y) + u * .42, sy(t.x, t.y) - u * .17, h); }
     for (const b in st.blasts) { const [p, a] = b.split('|'), [x, y] = p.split(',').map(Number); tk(token('dynamite', true), ...project(x + (a === 'h' ? .5 : 0), y + (a === 'v' ? .5 : 0)), Math.max(17, u * .22)); }
   }
   for (const q of slots) { const a = .55 + Math.sin(s * 3) * .25, w = u * (q.tile ? .9 : .86); g.strokeStyle = `rgba(255,200,125,${a})`; g.lineWidth = q.tile ? 2.5 : 1.6; g.setLineDash(q.tile ? [] : [7, 7]); diamond(q.x, q.y, w / u); if (!q.tile) { g.fillStyle = 'rgba(230,140,50,.09)'; g.fill(); } g.stroke(); } g.setLineDash([]);
-  const men = [...Object.values(pawns).map(p => [p.p[0] + p.p[1], () => man(p, u, s)]), ...Object.values(horrors).map(h => [h.p[0] + h.p[1], () => creature(h, u, s)])]; men.sort((a, b) => a[0] - b[0]).forEach(m => m[1]());
+  const pose2 = Object.values(st ? st.tiles : {}).filter(t => vis(t.x, t.y)), tas = pose2.filter(t => t.rubble), gaz = pose2.filter(t => t.type === 'gas' && st.gas);
+  for (const k in chute) if (!tas.some(t => t.x + ',' + t.y === k)) delete chute[k];
+  /* ordre : blessé à terre, puis l'éboulis qui le recouvre, puis celui qui tient debout dessus */
+  const men = [...tas.map(t => [t.x + t.y + .36, () => monceau(t, u, dt)]), ...gaz.map(t => [t.x + t.y + .38, () => brume(t, u, s)]), ...Object.values(pawns).map(p => { const r = st && st.tiles[p.c.x + ',' + p.c.y]?.rubble && !(p.go > .2); return [p.p[0] + p.p[1] + (r && p.c.hp > 0 ? .4 : 0), () => man(p, u, s, r && p.c.hp > 0 ? u * .2 : 0)]; }), ...Object.values(horrors).map(h => [h.p[0] + h.p[1], () => creature(h, u, s)])]; men.sort((a, b) => a[0] - b[0]).forEach(m => m[1]());
   g.globalCompositeOperation = 'lighter'; for (const f of [...fl]) { f.k -= dt * 1.4; if (f.k <= 0) { fl.splice(fl.indexOf(f), 1); continue; } g.globalAlpha = f.k; spr(glow(f.c), ...project(f.x, f.y), u * (1.6 + (1 - f.k) * 1.4)); }
   for (const d of dust) { g.globalAlpha = .1 + .12 * Math.sin(s * d[2] + d[3]); if (g.globalAlpha > 0) spr(glow('150,210,255'), ((d[0] + s * .004 * d[2] - cx * .03) % 1 + 1) % 1 * W, ((d[1] + Math.sin(s * .1 + d[3]) * .03 - cy * .03) % 1 + 1) % 1 * H, 5 * d[2] + 2); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   onFrame && onFrame();
 }
-function man(p, u, s) {
-  const c = p.c, on = c.i === act, col = WHO[c.id].c, [x, y] = project(...p.p), up = c.hp > 0, r = u * .125;
+/* éboulis en place : il tombe puis reste ; le cercle de couleur de ceux qui sont dessous l'entoure */
+const chute = {}, avant = {};
+function monceau(t, u, dt) {
+  const i = ART.img.eboulis; if (!i) return; const k = t.x + ',' + t.y, f = chute[k] = Math.max(0, (chute[k] ?? 1) - dt * 2.4), w = u * 1.06, h = w * i.height / i.width, [x, y] = project(t.x, t.y);
+  Object.values(pawns).filter(p => p.c.x === t.x && p.c.y === t.y && !p.c.hp).forEach((p, n) => { g.strokeStyle = WHO[p.c.id].c; g.lineWidth = Math.max(2, u * .02); g.beginPath(); g.ellipse(x, y + u * .05, u * (.56 + n * .04), u * (.27 + n * .02), 0, 0, 7); g.stroke(); });
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x, y + u * .06, w * .53, w * .26, 0, 0, 7); g.fill();
+  g.globalAlpha = 1 - f * .6; g.drawImage(i, x - w / 2, y + u * .3 - h - f * f * u * 1.1, w, h); g.globalAlpha = 1;
+}
+/* gaz présent : nappes vertes qui dérivent au-dessus du sol */
+function brume(t, u, s) {
+  const i = made('brume', 256, 128, (c, w, h) => { for (let n = 0; n < 46; n++) { const a = n * 2.4, d = Math.sqrt(n / 46), x = w / 2 + Math.cos(a) * d * w * .36, y = h / 2 + Math.sin(a) * d * h * .3, r = h * (.1 + .13 * ((n * 7 % 11) / 11)), q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, n % 3 ? 'rgba(150,225,95,.34)' : 'rgba(205,245,140,.34)'); q.addColorStop(1, 'rgba(110,190,70,0)'); c.fillStyle = q; c.fillRect(x - r, y - r, 2 * r, 2 * r); } });
+  const [x, y] = project(t.x, t.y); for (let n = 0; n < 3; n++) { const a = s * (.25 + n * .07) + n * 2.1 + t.x; g.globalAlpha = .62 + .2 * Math.sin(a * 1.7); spr(i, x + Math.cos(a) * u * .13, y - u * (.02 + n * .085) + Math.sin(a * 1.3) * u * .02, u * (1.22 - n * .2), u * (.56 - n * .1)); } g.globalAlpha = 1;
+}
+function man(p, u, s, haut = 0) {
+  const c = p.c, on = c.i === act, col = WHO[c.id].c, [x, y0] = project(...p.p), y = y0 - haut, up = c.hp > 0, r = u * .125;
   g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(x, y, r * 1.25, r * .62, 0, 0, 7); g.fill();
   if (on) { g.globalAlpha = .5 + Math.sin(s * 3) * .2; spr(glow(rgbOf(col)), x, y, r * 6, r * 3.4); g.globalAlpha = 1; }
   g.strokeStyle = col; g.lineWidth = Math.max(2, u * .018); g.beginPath(); g.ellipse(x, y, r, r * .48, 0, 0, 7); g.stroke();
