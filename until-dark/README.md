@@ -18,7 +18,7 @@ Joueurs à gauche (leurs personnages sous leur nom ; toucher un personnage affic
 Sons générés mais **préparés à l'avance** (`audio.js`, OfflineAudioContext, écho compris) puis relus : l'ancien écho calculé en direct grésillait sur téléphone (signalé par l'utilisateur). Rien sous 90 Hz, attaques et fins à zéro, limiteur en sortie.
 - Écran-titre : `title()` dans `ui.js`, deux images superposées (`art/titre-nuit`, `art/titre-lampe`), roue Settings (son, intro au lancement) ; Start mène à `home()` (Solo, Multijoueur, Règles), puis `multi()` pour le prénom, la photo facultative et le code. Toute l'interface est en verre orange, police Special Elite seule (choix de l'utilisateur) ; le monde peint reste bleuté.
 - Photo du joueur : réduite à 96 × 96 sur le téléphone (`localStorage.gr_photo`), partagée dans le document du joueur (`pic`), donc visible de tous ceux qui ont le code.
-- Plateau : `art/fond-roche.webp`, roche raccordable sous les parties à découvrir, calculée par script (remplaçable). Toucher un portrait centre la vue ; la pastille Fiche, sur le portrait choisi, ouvre la fiche.
+- Plateau : `art/fond-roche.webp`, roche raccordable sous les parties à découvrir, calculée par script (remplaçable). Toucher un portrait centre la vue ; la pastille Fiche, sur le portrait choisi, ouvre la fiche. Sa fenêtre d'action s'affiche aussi, assombrie et inactive hors de son tour. Cette fenêtre prend la couleur du personnage ; seuls les points d'action restent jaunes.
 - Mise à jour forcée au lancement : `miseAJour()` dans `ui.js`, avec `sw.js`.
 
 ## Introduction (`intro.js`)

@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 48;
+export const APPV = 49;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -230,25 +230,28 @@ const DOCK = ['run', 'sprint', 'heal', 'rope', 'hide', 'dive', 'blast', 'lead', 
 function hud() {
   const H = $('.hud'); if (!H || !V || scr !== 'game') return; const s = V, c = s.phase === 'play' ? cur(s) : null, left = s.deck.length, L = !playing && G.phase === 'play' ? legal(G) : [], mine = !playing && mineNow(), w = c && WHO[c.id];
   const card = s.card && !s.out ? CARD[s.card.replace(/2$/, '')] : null, stack = s.stack.length + (s.held ? 1 : 0);
-  let dock = '';
-  if (c && s.pend && mine && !playing) dock = placing();
+  const vu = sel < 0 && c ? c.i : sel, autre = c && vu !== c.i; let dock = '';
+  const boutons = (by, id) => `<div class="acts">${DOCK.filter(a => by[a]).map(a => `<button class="act ${mode === a ? 'on' : ''}" data-a="do" data-id="${a}">${svg(ACT[a][1])}${a === 'heal' && id === 'medecin' ? 'Soigner' : ACT[a][0]}${pips(Math.min(...by[a].map(l => l.cost)))}</button>`).join('')}${by.exert ? `<button class="act" data-a="do" data-id="exert">${svg('exert')}Effort</button>` : ''}</div>`;
+  if (autre) {   // personnage choisi, mais ce n'est pas son tour : ce qu'il pourrait faire d'ici, assombri et inactif
+    const q = s.cavers[vu], e = WHO[q.id].f ? 'e' : '', by = {}; if (!q.dead && q.hp) legal({ ...s, turn: vu, ap: 2, lead: null, pend: null, free: 0, exerted: false }).forEach(l => (by[l.a] ||= []).push(l));
+    dock = `<div class="dock off glass lens" style="--c:${WHO[q.id].c}"><div class="pause" inert><div class="who"><h3>${WHO[q.id].n}</h3><span class="sp"></span><span class="ap"><i class="u"></i><i class="u"></i></span></div>${q.dead || !q.hp || q.dive ? `<p class="sub">${q.dead ? `Disparu${e} dans le noir` : q.dive ? 'Sous l’eau' : `Inconscient${e}`}</p>` : boutons(by, q.id)}</div><button class="btn" style="--c:${w.c}" data-a="who" data-id="${c.i}">Au tour de : ${w.n}</button></div>`;
+  } else if (c && s.pend && mine && !playing) dock = placing();
   else if (c) {
     const by = {}; L.forEach(l => (by[l.a] ||= []).push(l)); const ap = `<span class="ap">${'<i></i>'.repeat(Math.max(0, s.ap))}${'<i class="u"></i>'.repeat(Math.max(0, 2 + (s.exerted ? 1 : 0) - s.ap - (s.lead ? 1 + (s.exerted ? 1 : 0) : 0)))}</span>`;
-    dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}<div class="acts">${DOCK.filter(a => by[a]).map(a => `<button class="act ${mode === a ? 'on' : ''}" data-a="do" data-id="${a}">${svg(ACT[a][1])}${a === 'heal' && c.id === 'medecin' ? 'Soigner' : ACT[a][0]}${pips(Math.min(...by[a].map(l => l.cost)))}</button>`).join('')}${by.exert ? `<button class="act sp1" data-a="do" data-id="exert">${svg('exert')}Effort</button>` : ''}</div>${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
+    dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
-  const vu = sel < 0 && c ? c.i : sel;
   H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
   <div class="top glass lens"><span class="t ${left < 5 ? 'low' : ''}">${svg('lamp', 2)}${left}</span><div class="lampbar"><i style="width:${left / s.total * 100}%"></i></div><span>${svg('tiles', 2)}${stack}</span></div>
   ${card ? `<button class="hz glass" data-a="card" style="color:${TINT[card[1]]}">${svg(card[1], 2)}${card[0]}</button>` : ''}
-  <div class="tr"><button class="ico glass" data-a="fit" aria-label="Voir toute la grotte">${svg('target')}</button><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
+  <div class="tr"><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
   <div class="log">${log.map(l => `<p>${esc(l)}</p>`).join('')}</div>${dock}`;
-  lastNow = c ? c.i : -1; targets(mine ? L : []); lenses();
+  lastNow = c ? c.i : -1; targets(mine && !autre ? L : []); lenses();
 }
 function placing() {
   const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0 }; S.focus(p.x, p.y); }
   const q = o[pl.i], t = q.tile, r = q.rots[pl.k % q.rots.length]; pl.r = r;
   S.setGhost({ ...t, x: p.x, y: p.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? p.d : undefined });
-  return `<div class="place glass lens"><div class="tpick">${o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('')}</div><div><h3 style="font-size:25px">${TILE[t.type][0]}</h3><p style="font-size:13px;color:#dcc6a8;margin-top:4px;line-height:1.3">${TILE[t.type][2]}</p></div>
+  return `<div class="place glass lens" style="--c:${WHO[cur(G).id].c}"><div class="tpick">${o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('')}</div><div><h3 style="font-size:25px;color:var(--c)">${TILE[t.type][0]}</h3><p style="font-size:13px;margin-top:4px;line-height:1.3">${TILE[t.type][2]}</p></div>
   <div class="row" style="width:100%">${legal(G).some(l => l.a === 'redraw') ? `<button class="btn" data-a="redraw" aria-label="Piocher une autre tuile" style="padding:0 13px">${svg('tiles')}${G.redraws}</button>` : ''}${q.rots.length > 1 ? `<button class="btn" data-a="rot" aria-label="Tourner" style="padding:0 15px">${svg('rotate')}</button>` : ''}<button class="btn main sp" data-a="put">${p.go ? 'Entrer' : 'Poser'}</button></div></div>`;
 }
 let TG = [];
@@ -292,7 +295,7 @@ const DO = {
   diff(b) { room.put({ diff: b.dataset.id }); lobby(); }, start: launch,
   again() { close(); room.put({ cfg: null, ev: null }); gid = null; G = V = null; S.wander(true); lobby(); },
   who(b) { const c = V.cavers[b.dataset.id]; sel = c.i; A.sfx.tap(); S.center(c.x, c.y); hud(); }, fiche(b) { const c = V.cavers[b.dataset.id]; open(`<div class="modal sheetm">${sheet(c.id, c)}</div>`); }, card() { const [n, i, d] = CARD[V.card.replace(/2$/, '')]; open(`<div class="modal glass tcard"><div style="color:${TINT[i]};font-size:58px">${svg(i, 1.4)}</div><div><h2>${n}</h2><p>${d}</p></div></div>`); },
-  fit() { S.fit(V); }, take() { takeover = true; hud(); },
+  take() { takeover = true; hud(); },
   menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
   do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
   go(b) { close(); act(JSON.parse(b.dataset.e)); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },

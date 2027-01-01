@@ -50,7 +50,6 @@ export const P = {
   skull: ['M12 2.500c-5 0-8.5 3.5-8.5 8 0 3 1.5 4.5 3 5.500V20h11v-4c1.5-1 3-2.5 3-5.5 0-4.5-3.5-8-8.5-8z', 'M8.5 10a1.5 1.5 0 1 0 .1 0', 'M15.5 10a1.5 1.5 0 1 0 .1 0', 'M10.5 20v-2.5', 'M13.5 20v-2.5'],
   phone: ['M3 7h18v10H3z', 'M6 10v4'],
   user: ['M12 4a4 4 0 1 0 .1 0', 'M4 21c.5-5 4-7 8-7s7.5 2 8 7'],
-  target: ['M12 4a8 8 0 1 0 .1 0', 'M12 1.500v5', 'M12 17.500v5', 'M1.5 12h5', 'M17.5 12h5'],
 };
 export const TYPE_ICON = { flood: 'water', gas: 'gas', cave: 'cave', horror: 'horror', squeeze: 'squeeze', ledge: 'ledge', slide: 'slide', rough: 'rough', exit: 'exit', start: 'start', plain: 'plain' };
 export const TINT = { water: '#5cc8f5', gas: '#8fe07a', cave: '#d9b98a', horror: '#ff5b52', squeeze: '#b9c6d6', ledge: '#b9c6d6', slide: '#b9c6d6', rough: '#c9b3e0', exit: '#fff0c4', start: '#c9dcec', plain: '#8ea6ba', rope: '#e8c78a', dynamite: '#ff8f5a', tremor: '#e6a87a' };
