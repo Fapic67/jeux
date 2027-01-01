@@ -18,7 +18,9 @@ export async function open(code, me, on, fail) {
   if (code === 'LOCAL') return local(me, on);
   await connect();
   const col = F.collection(db, 'families', 'CAVE01' + code, 'devices'), ref = F.doc(col, uid), room = { uid, docs: {}, seen: {} };
-  const first = await F.getDocs(col); first.forEach(d => { room.docs[d.id] = d.data(); room.seen[d.id] = room.docs[d.id].on === false ? 0 : Date.now() - (Date.now() - room.docs[d.id].ts > 9e4 ? 9e5 : 0); });
+  const hote = q => q.docs.some(d => d.data().host); let first = await F.getDocs(col);
+  for (let i = 0; i < 4 && !me.host && !hote(first); i++) { await new Promise(r => setTimeout(r, 800)); first = await F.getDocs(col); }   // code saisi aussitôt créé : la partie n'est peut-être pas encore écrite
+  first.forEach(d => { room.docs[d.id] = d.data(); room.seen[d.id] = room.docs[d.id].on === false ? 0 : Date.now() - (Date.now() - room.docs[d.id].ts > 9e4 ? 9e5 : 0); });
   room.put = p => { room.docs[uid] = { ...room.docs[uid], ...p, ts: Date.now(), on: true }; return F.setDoc(ref, { ...p, ts: Date.now(), on: true }, { merge: true }).catch(fail); };
   if (!me.host && !Object.values(room.docs).some(d => d.host)) throw new Error('vide');
   room.put(me);

@@ -99,7 +99,7 @@ export function linked(s, t, d) { // tuile voisine reliée, sinon null
 function canLeave(t, c, d) { // corniche et chute sans corde
   if (t.rope) return true;
   if (t.type === 'ledge') return !((d === t.a && c.lv !== 'f') || (d === opp(t.a) && c.lv !== 'b'));
-  if (t.type === 'slide') return !(d === opp(t.a) && c.lv !== 'b');
+  if (t.type === 'slide') return d !== opp(t.a);   // règle stricte voulue par l'utilisateur : on glisse en entrant, même par le haut
   return true;
 }
 const frontier = s => Object.values(s.tiles).some(t => [0, 1, 2, 3].some(d => isOpen(s, t, d) && !at(s, t.x + DX[d], t.y + DY[d])));

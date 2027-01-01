@@ -21,6 +21,8 @@ Sons générés mais **préparés à l'avance** (`audio.js`, OfflineAudioContext
 - Plateau : `art/fond-roche.webp`, roche raccordable sous les parties à découvrir, calculée par script (remplaçable). Toucher un portrait centre la vue ; la pastille Fiche, sur le portrait choisi, ouvre la fiche. Sa fenêtre d'action s'affiche aussi, assombrie et inactive hors de son tour. Cette fenêtre prend la couleur du personnage ; seuls les points d'action restent jaunes.
 - États des tuiles : deux visuels nets (demande de l'utilisateur) : Inondable (cuvette humide / nappe bleue), Émanations (fissures / gaz vert), Éboulement (sol fissuré / tas `art/eboulis.webp`). Le bleu vif est réservé à l'eau montée, le vert au gaz présent. Un blessé sous un éboulis est recouvert et ne peut être soigné qu'une fois l'éboulis dégagé (`legal()` dans `engine.js`).
 - FAQ du livret : `FAQ` dans `data.js`. Quand l'utilisateur pose une question de règle, y ajouter la question et sa réponse, vérifiée dans `engine.js`.
+- Toboggan : règle stricte (choix de l'utilisateur) : on est en bas dès qu'on entre, remonter demande une corde, d'où qu'on vienne.
+- Jet de dé, éboulement, blessure : `vise` (ui.js) = personnages concernés ; leur portrait brille, les autres s'effacent, la vue se centre sur eux et le dé se pose à côté.
 - Manches restantes : `torche()` dans `ui.js`, lampe torche qui se vide ; clignotement rare et au hasard sur les cinq dernières (`clignote`). Pioche au-dessus de la fenêtre de tuile ; la tuile tirée en sort et se retourne (`vol()`, 1,15 s).
 - Mise à jour forcée au lancement : `miseAJour()` dans `ui.js`, avec `sw.js`.
 

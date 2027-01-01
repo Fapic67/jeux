@@ -25,8 +25,10 @@ const team = ['medecin', 'leader', 'grimpeur', 'plongeur'];
   assert(apply(s, { a: 'move', d: 1 })); assert(!legal(s).some(l => l.a === 'move' && l.d === 1)); assert(legal(s).some(l => l.a === 'move' && l.d === 3));
   tileOf(s, cur(s)).rope = true; assert(legal(s).some(l => l.a === 'move' && l.d === 1));
   const z = mk(team); T(z, 1, 0, 'slide', [0, 1, 0, 1], { a: 1 }); T(z, 2, 0, 'plain', X); z.ap = 9;
-  apply(z, { a: 'move', d: 1 }); apply(z, { a: 'move', d: 1 }); apply(z, { a: 'move', d: 3 });
-  assert(!legal(z).some(l => l.a === 'move' && l.d === 3));
+  const haut = () => legal(z).some(l => l.a === 'move' && l.d === 3), bas = () => legal(z).some(l => l.a === 'move' && l.d === 1);
+  assert(apply(z, { a: 'move', d: 1 })); assert(!haut() && bas()); // arrivé par le haut : déjà en bas
+  apply(z, { a: 'move', d: 1 }); apply(z, { a: 'move', d: 3 }); assert(!haut() && bas());
+  tileOf(z, cur(z)).rope = true; assert(haut());
 }
 { // garde du corps, gaz, sortie
   const s = mk(['garde', 'medecin', 'leader', 'plongeur']); s.gas = true; T(s, 1, 0, 'gas', X);

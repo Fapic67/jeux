@@ -21,7 +21,7 @@ export const TILE = {
   horror: ['Tanière', 8, 'Les horreurs apparaissent ici. Ne finis pas ton tour dessus.'],
   squeeze: ['Boyau', 3, '2 points d’action pour s’y glisser. Découvert en explorant, on y entre sans supplément.'],
   ledge: ['Crevasse', 3, 'Infranchissable sans corde.'],
-  slide: ['Toboggan', 3, 'On descend. On ne remonte pas sans corde.'],
+  slide: ['Toboggan', 3, 'On glisse en bas dès qu’on y entre. On ne remonte pas sans corde.'],
   rough: ['Terrain accidenté', 3, 'Jet de dé en entrant, sinon 1 blessure.'],
 };
 /* FAQ du livret : chaque réponse décrit ce que fait engine.js ; à corriger si une règle change. */
@@ -29,7 +29,8 @@ export const FAQ = [
   ['Se déplacer', [
     ['Découvrir ou Explorer, quelle différence ?', 'Découvrir pose la tuile et tu restes où tu es : 1 point. Explorer la pose et t’y fait entrer aussitôt, pour 1 point aussi. C’est plus rapide, mais tu entres sans savoir sur quoi tu tombes.'],
     ['Pourquoi entrer dans un boyau ne coûte parfois qu’un point ?', 'Si tu le découvres en explorant, tu y entres dans la foulée. Un boyau déjà posé coûte 2 points, sauf pour la grimpeuse, qui y passe en marchant.'],
-    ['Je suis devant une crevasse ou un toboggan, comment passer ?', 'Crevasse : il faut une corde, dans les deux sens. Toboggan : on descend librement, la corde ne sert qu’à remonter. Une corde posée reste en place et sert à tout le monde.'],
+    ['Comment passer une crevasse ?', 'Il faut une corde, dans les deux sens. Sans elle, tu restes du côté par lequel tu es arrivé. Une corde posée reste en place et sert à tout le monde.'],
+    ['Peut-on remonter un toboggan ?', 'Pas sans corde. Dès que tu entres sur la tuile, même en explorant, tu glisses en bas : tu peux continuer devant toi, mais plus revenir par le haut. Une corde posée depuis le bas rouvre le passage à tout le monde.'],
     ['Pourquoi une tuile piochée est-elle défaussée ?', 'Elle aurait fermé la grotte, sans plus aucun passage à explorer. Le jeu prend la suivante, sans te coûter de point.'],
   ]],
   ['Blessures et soins', [

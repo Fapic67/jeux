@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 55;
+export const APPV = 56;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -188,18 +188,23 @@ function act(e) {
 const cn = (s, i) => WHO[s.cavers[i].id].n, fe = (s, i) => WHO[s.cavers[i].id].f ? 'e' : '';
 function say(t) { log.push(t); log = log.slice(-3); }
 function layer(h) { const d = document.createElement('div'); d.className = 'fxl'; d.innerHTML = h; d.onclick = () => hurry && hurry(); document.body.append(d); return d; }
+let vise = [];   // personnages concernés par l'effet en cours (jet de dé, éboulement, blessure) : portrait qui brille, vue centrée sur eux
+const jet = (v, t, cls = '', c) => { const d = layer(`<div class="dice ${cls}"><div class="d glass">${die(v)}</div><p>${c ? `<b>${WHO[c.id].n}</b>` : ''}${t}</p></div>`); if (c) { d.classList.add('jet'); d.style.setProperty('--c', WHO[c.id].c); } return d; };
 async function play() {
   if (playing) return; playing = true; hud(); const g0 = gid;
   while (Q.length && gid === g0 && room) {
-    const f = Q.shift(), fast = Q.length > 60; V = f.s; const c = f.who !== undefined ? f.s.cavers[f.who] : null; S.sync(V, V.phase === 'play' ? cur(V).i : -1);
+    const f = Q.shift(), fast = Q.length > 60; V = f.s; const c = f.who !== undefined ? f.s.cavers[f.who] : null; 
+    const pris = f.t === 'cavein' ? V.cavers.filter(k => k.hp > 0 && !k.dead && !k.dive && f.hit.some(h => h.x === k.x && h.y === k.y)) : [];
+    vise = f.t === 'cavein' ? pris.map(k => k.i) : ['dice', 'hurt', 'guard', 'dead'].includes(f.t) ? [f.who] : [];
+    S.sync(V, vise.length ? vise[0] : V.phase === 'play' ? cur(V).i : -1);
     let ms = 0, el = null;
     switch (f.t) {
       case 'tile': S.setGhost(null); S.drop(f.x, f.y); S.focus(f.x, f.y); { const t = V.tiles[f.x + ',' + f.y]; say(t.type === 'exit' ? 'La sortie !' : `${cn(V, f.who)} découvre : ${TILE[t.type][0]}`); if (t.type === 'exit') { S.flash(f.x, f.y, 0xffe0a0); A.sfx.win(); } else A.sfx.stone(); } ms = 620; break;
       case 'move': A.sfx.step(); S.focus(c.x, c.y); ms = 330; break;
-      case 'dice': A.sfx.dice(); say(`${cn(V, f.who)} · ${WHY[f.why]} : ${f.v}${f.bonus ? ' + 1' : ''}, ${f.ok ? 'réussi' : 'raté'}`); el = layer(`<div class="dice ${f.ok ? 'ok' : 'ko'}"><div class="d glass">${die(f.v)}</div><p>${cn(V, f.who)} · ${WHY[f.why]}${f.bonus ? ' (+1)' : ''}</p></div>`); setTimeout(() => f.ok ? A.sfx.good() : A.sfx.bad(), 560); ms = 1350; break;
+      case 'dice': A.sfx.dice(); say(`${cn(V, f.who)} · ${WHY[f.why]} : ${f.v}${f.bonus ? ' + 1' : ''}, ${f.ok ? 'réussi' : 'raté'}`); S.focus(c.x, c.y, 10.3); el = jet(f.v, WHY[f.why] + (f.bonus ? ' (+1)' : ''), f.ok ? 'ok' : 'ko', c); setTimeout(() => f.ok ? A.sfx.good() : A.sfx.bad(), 560); ms = 1350; break;
       case 'card': { const x2 = f.k.endsWith('2'), k = x2 ? f.k.slice(0, -1) : f.k, d = CARD[k], u = ART.url('card-' + k); A.sfx.card(); A.buzz([30, 40, 60]); S.fit(V); say(`Danger : ${d[0]}${x2 ? ' ×2' : ''}`); el = layer(`<div class="hcard glass" style="--c:${TINT[d[1]] || '#ffd58a'}">${u ? `<img src="${u}" alt="">` : svg(d[1], 1.4)}<h2>${d[0]}${x2 ? ' <b>×2</b>' : ''}</h2><p>${d[2]}</p></div>`); if (k === 'tremor') { S.rumble(3); A.sfx.rumble(); } document.body.classList.toggle('dark', k === 'out' || V.out); ms = 2300; break; }
       case 'hurt': { const big = f.why === 'horror' && Date.now() - lastScare > 6000; if (big) scare(); else { A.sfx.hurt(); A.buzz(90); } S.focus(c.x, c.y); S.flash(c.x, c.y, 0xff3a2a); S.rumble(1.2); say(c.hp ? `${cn(V, f.who)} perd ${f.n} (${HURT[f.why]})` : f.why === 'cavein' ? `${cn(V, f.who)} est enseveli${fe(V, f.who)} sous l’éboulis` : `${cn(V, f.who)} tombe, inconscient${fe(V, f.who)}`); el = document.createElement('div'); el.className = 'hurtv'; document.body.append(el); ms = big ? 2400 : 850; } break;
-      case 'guard': say(`${cn(V, f.who)} est protégé${fe(V, f.who)} par le garde du corps`); ms = 500; break;
+      case 'guard': say(`${cn(V, f.who)} est protégé${fe(V, f.who)} par le garde du corps`); S.focus(c.x, c.y); ms = 700; break;
       case 'heal': A.sfx.good(); S.flash(c.x, c.y, 0x8fffc0); say(`${cn(V, f.by)} soigne ${f.by === f.who ? 'ses plaies' : cn(V, f.who)}`); ms = 600; break;
       case 'dig': A.sfx.stone(); say('Éboulis dégagé'); ms = 500; break; case 'rope': A.sfx.good(); say('Corde posée'); ms = 500; break;
       case 'hide': say(`${cn(V, f.who)} est bien caché${fe(V, f.who)}`); ms = 400; break; case 'repel': A.sfx.horror(); S.flash(f.x, f.y, 0xff6050); say('L’horreur est repoussée'); ms = 700; break;
@@ -207,15 +212,16 @@ async function play() {
       case 'blast': A.sfx.boom(); A.buzz(200); S.rumble(4); S.flash(f.x + DX[f.d] / 2, f.y + DY[f.d] / 2, 0xffb060); say('Paroi ouverte à la dynamite'); ms = 900; break;
       case 'lead': say(`${cn(V, f.by)} donne un ordre à ${cn(V, f.who)}`); S.focus(c.x, c.y); ms = 450; break;
       case 'flood': A.sfx.water(); ms = 1100; break; case 'gas': A.sfx.gas(); ms = 1300; break;
-      case 'cavein': A.sfx.rumble(); S.rumble(3); f.hit.forEach(h => S.flash(h.x, h.y, 0xd9b98a)); say(`Éboulement sur le ${f.v} : ${f.hit.length || 'aucune'} tuile${f.hit.length > 1 ? 's' : ''}`); el = layer(`<div class="dice"><div class="d glass">${die(f.v)}</div><p>${f.hit.length ? f.hit.length + (f.hit.length > 1 ? ' tuiles s’effondrent' : ' tuile s’effondre') : 'Rien ne s’effondre'}</p></div>`); ms = 1500; break;
+      case 'cavein': A.sfx.rumble(); S.rumble(3); f.hit.forEach(h => S.flash(h.x, h.y, 0xd9b98a)); say(`Éboulement sur le ${f.v} : ${f.hit.length || 'aucune'} tuile${f.hit.length > 1 ? 's' : ''}`); if (pris.length) S.focus(pris[0].x, pris[0].y, 10.3); else if (f.hit.length) S.focus(f.hit[0].x, f.hit[0].y); el = jet(f.v, pris.length ? 'sous l’éboulement' : f.hit.length ? f.hit.length + (f.hit.length > 1 ? ' tuiles s’effondrent' : ' tuile s’effondre') : 'Rien ne s’effondre', '', pris[0]); if (pris.length > 1) el.querySelector('b').textContent = pris.map(k => WHO[k.id].n).join(', '); ms = pris.length ? 1900 : 1500; break;
       case 'horrors': S.fit(V); ms = 400; break; case 'horrorNew': ms = 1500; if (scared !== gid) { scared = gid; scare(); ms = 2500; } else A.sfx.horror(); S.focus(f.x, f.y); S.flash(f.x, f.y, 0xff2a1a); say('Une horreur sort de sa tanière'); break;
       case 'horrorMove': S.focus(f.x, f.y); ms = 520; break; case 'horrorGone': say('Une horreur perd la trace'); ms = 300; break;
-      case 'dead': A.sfx.horror(); A.buzz(300); say(`${cn(V, f.who)} disparaît dans le noir`); ms = 1000; break; case 'discard': say(`${TILE[f.tile.type][0]} défaussée`); ms = 300; break;
+      case 'dead': A.sfx.horror(); A.buzz(300); say(`${cn(V, f.who)} disparaît dans le noir`); S.focus(c.x, c.y); ms = 1000; break; case 'discard': say(`${TILE[f.tile.type][0]} défaussée`); ms = 300; break;
       case 'turn': takeover = false; sel = -1; S.focus(c.x, c.y, 10.3); if (owner(c) === room.uid) { A.sfx.turn(); A.buzz([20, 50, 20]); } ms = 380; break;
       case 'end': ms = 300; break;
     }
     hud(); if (ms) await wait(fast ? ms * .25 : ms); el && el.remove();
   }
+  vise = [];
   if (gid !== g0 || !room) { playing = false; return; }
   playing = false; V = G; S.sync(G, active()); hud(); if (G.phase === 'end') finish();
 }
@@ -240,7 +246,7 @@ function hud() {
     const by = {}; L.forEach(l => (by[l.a] ||= []).push(l)); const ap = `<span class="ap">${'<i></i>'.repeat(Math.max(0, s.ap))}${'<i class="u"></i>'.repeat(Math.max(0, 2 + (s.exerted ? 1 : 0) - s.ap - (s.lead ? 1 + (s.exerted ? 1 : 0) : 0)))}</span>`;
     dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
-  H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
+  H.innerHTML = `<div class="rail ${vise.length ? 'jet' : ''}">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''} ${vise.includes(k.i) ? 'vise' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
   ${torche(left, s.total)}
   ${card ? `<button class="hz glass" data-a="card" style="color:${TINT[card[1]]}">${svg(card[1], 2)}${card[0]}</button>` : ''}
   <div class="tr"><span class="pile glass" aria-label="${stack} tuiles à découvrir">${svg('tiles', 2)}${stack}</span><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
