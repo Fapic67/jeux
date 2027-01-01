@@ -1,11 +1,10 @@
-/* Séquence d'introduction : images fixes peintes, en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
-   Histoire : une première équipe a disparu ; sa radio n'émet plus que des coups ; l'équipe descend, l'entrée s'effondre ; les coups n'étaient pas la radio.
+/* Séquence d'introduction : images fixes en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
+   Montage validé par l'utilisateur sur storyboard. La cheffe raconte : son frère menait la première équipe, disparue ; un SOS à la radio ; elle descend avec la sienne ; l'entrée s'effondre ;
+   les coups n'étaient pas la radio. Images provisoires : in-photo, in-equipe, in-eboulis, in-bouchon, in-camp (croquis), in-gouffre, in-puits et in-cheffe. Même nom de fichier = remplacement direct.
    play() rend une promesse, résolue à la fin ou quand on passe. */
 import { ART } from './art.js';
 import * as A from './audio.js';
-import { WHO } from './data.js';
 
-const TEAM = [['leader', 'Elle a réuni l’équipe.', 47, 8.5], ['geologue', 'Il lit dans la pierre.', 49, 9.5], ['grimpeur', 'Elle ne tombe jamais.', 51, 9.5], ['plongeur', 'L’eau ne lui fait pas peur.', 58, 7.5], ['eclaireur', 'Elle voit sans être vue.', 59, 14], ['ingenieur', 'Il fait sauter le reste.', 46, 9], ['medecin', 'Elle les ramène vivants.', 55, 9], ['garde', 'Il passe toujours en dernier.', 46, 10]];
 let root = null, over = null, timers = [], typing = 0;
 export const running = () => !!root;
 export function skip() { over && over(); }
@@ -27,50 +26,69 @@ const hush = () => { typing++; const p = root.querySelector('.cap'); p.className
 function shot(html, ms = 700, cls = '') { const s = el('shot ' + cls, html), box = root.querySelector('.shots'), old = [...box.children]; box.append(s); if (ms) fade(s, [0, 1], ms); timers.push(setTimeout(() => old.forEach(o => o.remove()), ms + 30)); return s; }
 const q = (s, c) => s.querySelector(c);
 
+/* tableau 21:9 ; cadre(x, y, z) : place le point (x %, y %) au centre de l'écran, agrandi z fois, sans jamais sortir de l'image */
+const tab = (k, css = '', cls = '') => `<div class="tab ${cls}">${img(k, css)}</div>`;
+const cadre = (x, y, z) => { const m = (z - 1) * 50, l = v => Math.max(-m, Math.min(m, v)); return `translate(${l((50 - x) * z)}%,${l((50 - y) * z)}%) scale(${z})`; };
+const roc = n => `<div class="roc">${Array.from({ length: n }, (_, i) => `<i style="left:${3 + i * 61 % 94}%;width:${4 + i * 37 % 11}vh;height:${3 + i * 23 % 9}vh"></i>`).join('')}</div>`;
+const chute = (s, ms) => s.querySelectorAll('.roc i').forEach((r, i) => r.animate([{ transform: 'translateY(-30vh) rotate(0)' }, { transform: `translateY(${125 + i % 4 * 12}vh) rotate(${(i % 2 ? 1 : -1) * 260}deg)` }], { duration: 800 + i * 53 % 500, delay: i * 97 % ms, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }));
+const secousse = (s, ms, f) => s.animate(Array.from({ length: 21 }, (_, i) => ({ transform: i === 20 ? 'none' : `translate(${(i % 2 ? 1 : -1) * f * (1 - i / 22)}vh,${(i % 3 - 1) * f * .8 * (1 - i / 22)}vh)` })), { duration: ms });
+
 async function run() {
-  // 1. épigraphe
-  let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Gravé à l’entrée du gouffre de Valnoir</small></p>', 0); A.music('intro', { vol: .5 }); fade(q(s, '.epi'), [[0, 0], [.14, 1], [.9, 1], [1, 0]], 7000); pan(q(s, '.epi'), 'scale(1)', 'scale(1.06)', 7000, 'linear'); await wait(6900);
+  // 1. écran noir, silence complet
+  A.muet(true); let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Dicton de Valnoir</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
 
-  // 2. la première équipe : du spéléologue vers toute la caverne, puis la lampe meurt
-  s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1200, 'bis'); const cam = q(s, '.cam'); cam.style.transformOrigin = '31% 52%'; pan(cam, 'scale(2.7)', 'scale(1.06)', 9800);
-  await wait(700); type('Il y a neuf jours, une première équipe\nest descendue dans le gouffre de Valnoir.'); await wait(4500); hush(); await wait(350);
-  fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); type('Dès le premier soir, leurs lampes se sont éteintes.'); await wait(3700); hush();
+  // 2. le gouffre : la musique commence (un peu après son début, pour s'éteindre avec l'effondrement)
+  A.muet(false); A.music('intro', { vol: .5, fade: 2.5, de: 5.6 }); s = shot(tab('in-gouffre'), 1600); pan(q(s, '.tab'), cadre(50, 50, 1.02), cadre(57, 66, 1.75), 9500, 'cubic-bezier(.4,0,.7,1)');
+  await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nAu matin, un gouffre s’était ouvert.'); await wait(6700); hush(); await wait(400);
 
-  // 3. la radio : de la main de la cheffe jusqu'à son visage
-  s = shot(`<div class="bgd">${img('bg-geologue')}</div><div class="fig" style="left:58vw;top:0">${img('cut-leader', 'height:100vh')}<i class="onde" style="left:91%;top:25%"></i><i class="onde" style="left:91%;top:25%"></i></div>`, 900, 'bis'); pan(q(s, '.bgd'), 'scale(1.5) translate(3%,2%)', 'scale(1.35) translate(-3%,-1%)', 8200, 'linear');
-  const ac = q(s, '.fig'); ac.style.transformOrigin = '0 0'; ac.style.setProperty('--w', '1');
-  { const W = 100 * 485 / 1100, at = (x, y, z, X, Y) => `translate(${X - x / 100 * W * z}vh,${Y - y * z}vh) scale(${z})`; pan(ac, at(88, 26, 4.6, 8, 48), at(56, 13, 3.1, 6, 42), 7600, 'cubic-bezier(.6,0,.3,1)'); }
+  // 3. la photo de la première équipe, jusqu'au frère
+  s = shot(tab('in-photo', '', 'croq'), 900); pan(q(s, '.tab'), cadre(31, 50, 1.7), cadre(56, 50, 1.9), 7800, 'cubic-bezier(.45,0,.3,1)');
+  await wait(500); type('Six spéléologues sont descendus en dresser la carte.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
+
+  // 4. son dernier message, puis sa lampe meurt
+  s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 900, 'bis'); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 52%'; pan(c, 'scale(2.7)', 'scale(1.15)', 8600); }
+  await wait(500); type('Le troisième jour, il a appelé :\n« On a trouvé une autre sortie. »'); await wait(4700);
+  fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis plus rien.'); await wait(2000); hush();
+
+  // 5. la radio : de la main de la cheffe jusqu'à son visage
+  s = shot(`<div class="bgd">${img('bg-geologue')}</div><div class="fig" style="left:58vw;top:0">${img('cut-leader', 'height:100vh')}<i class="onde" style="left:91%;top:25%"></i><i class="onde" style="left:91%;top:25%"></i></div>`, 900, 'bis'); pan(q(s, '.bgd'), 'scale(1.5) translate(3%,2%)', 'scale(1.35) translate(-3%,-1%)', 9800, 'linear');
+  { const ac = q(s, '.fig'), W = 100 * 485 / 1100, at = (x, y, z, X, Y) => `translate(${X - x / 100 * W * z}vh,${Y - y * z}vh) scale(${z})`; ac.style.transformOrigin = '0 0'; pan(ac, at(88, 26, 4.6, 8, 48), at(56, 13, 3.1, 6, 42), 9000, 'cubic-bezier(.6,0,.3,1)'); }
+  await wait(400); type('Les secours ont renoncé.\nMais chaque nuit, la radio se rallume.'); await wait(3600);
   A.sfx.coups(); s.querySelectorAll('.onde').forEach((o, i) => o.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 1100, delay: i * 520, iterations: 3, fill: 'both' }));
-  await wait(900); type('Depuis, chaque nuit, leur radio s’allume.\nPersonne ne parle.'); await wait(3500); type('On n’entend que des coups.'); await wait(2300); hush();
+  await wait(500); type('Trois coups brefs. Trois longs. Trois brefs.'); await wait(4300); hush(); await wait(200);
 
-  // 4. les volontaires : coupes franches, un côté puis l'autre
-  for (let i = 0; i < TEAM.length; i++) {
-    const [id, tx, x, y] = TEAM[i], left = i % 2, low = id === 'eclaireur', H = low ? 175 : 265, im = ART.img['cut-' + id], W = H * (im ? im.width / im.height : .45);
-    s = shot(`<div class="bgd">${img('bg-geologue')}</div><div class="fig" style="left:${left ? 30 : 70}vw;top:44vh">${img('cut-' + id, `height:${H}vh;margin:${-y / 100 * H}vh 0 0 ${-x / 100 * W}vh`)}</div><p class="nom" style="${left ? `left:${id === 'ingenieur' ? 64 : 58}vw` : 'right:56vw;text-align:right'};--c:${WHO[id].c}"><b>${WHO[id].n}</b>${tx}</p>`, 0, 'bis');
-    const d = left ? 1 : -1; pan(q(s, '.bgd'), `scale(1.4) translateX(${2.5 * d}%)`, `scale(1.46) translateX(${-2.5 * d}%)`, 3600, 'linear'); pan(q(s, '.fig'), `translateX(${-7 * d}vh) scale(1)`, `translateX(${2 * d}vh) scale(1.1)`, 3600, 'cubic-bezier(.1,.6,.4,1)'); pan(q(s, '.nom'), `translateX(${5 * d}vh)`, 'none', 1900, 'cubic-bezier(.1,.7,.3,1)');
-    fade(s, [[0, .2], [.1, 1], [1, 1]], 900); await wait(3200);
-  }
+  // 6. la deuxième équipe : de la cheffe vers les siens
+  s = shot(tab('in-equipe', '', 'croq'), 900); pan(q(s, '.tab'), cadre(30, 46, 1.16), cadre(70, 44, 1.32), 6900, 'cubic-bezier(.45,0,.4,1)');
+  await wait(400); type('Un SOS. Il est vivant.\nAlors j’ai réuni une équipe.'); await wait(5300); hush(); await wait(250);
 
-  // 5. la descente : l'équipe à contre-jour, puis la voûte s'effondre
-  s = shot(`<div class="bgd haut">${img('bg-geologue')}</div><i class="jour"></i><div class="eq">${['garde', 'leader', 'medecin', 'geologue', 'plongeur'].map((k, i) => img('sil-' + k, `height:${[46, 43, 42, 44, 47][i]}vh`)).join('')}</div><div class="roc">${Array.from({ length: 16 }, (_, i) => `<i style="left:${6 + i * 5.7}%;width:${5 + i * 37 % 11}vh;height:${4 + i * 23 % 9}vh"></i>`).join('')}</div><i class="noir"></i>`, 600, 'bis');
-  pan(q(s, '.bgd'), 'scale(1.15) translateY(-22%)', 'scale(1.15) translateY(4%)', 3300, 'cubic-bezier(.3,0,.2,1)'); pan(q(s, '.eq'), 'translate(-50%,34vh) scale(1.25)', 'translate(-50%,0) scale(1)', 3300, 'cubic-bezier(.3,0,.2,1)');
-  await wait(500); type('À deux cents mètres de fond…'); await wait(2700); A.stopMusic(1.6); A.sfx.rumble(); A.sfx.boom(); A.buzz([200, 80, 300]);
-  s.animate(Array.from({ length: 15 }, (_, i) => ({ transform: i === 14 ? 'none' : `translate(${(i % 2 ? 1 : -1) * (1.4 - i * .09)}vh,${(i % 3 - 1) * (1.1 - i * .07)}vh)` })), { duration: 1300 });
-  s.querySelectorAll('.roc i').forEach((r, i) => r.animate([{ transform: 'translateY(-30vh) rotate(0)' }, { transform: `translateY(${125 + i % 4 * 12}vh) rotate(${(i % 2 ? 1 : -1) * 260}deg)` }], { duration: 850 + i * 53 % 500, delay: i * 97 % 700, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }));
-  fade(q(s, '.jour'), [[0, 1], [.5, .8], [1, 0]], 1500); fade(q(s, '.noir'), [0, 0, .35, .93], 2400); type('…la voûte s’est effondrée derrière eux.'); await wait(3600); hush();
+  // 7. la descente : la roche défile vers le haut, la cheffe glisse sur sa corde, par à-coups
+  s = shot(`<div class="tab">${img('in-puits')}</div><div class="tab cord">${img('in-cheffe')}<i class="rai"></i></div><i class="noir"></i>`, 900); pan(q(s, '.tab'), 'translate(-5%,20%) scale(1.5)', 'translate(-5%,-22%) scale(1.5)', 7200, 'linear');
+  q(s, '.cord').animate([[0, -25, .7], [.2, -22.5, -.6], [.27, -22.2, -.5], [.48, -19, .8], [.55, -18.8, .6], [.78, -16, -.5], [.85, -15.8, -.3], [1, -14, .5]].map(([o, y, r]) => ({ offset: o, transform: `translate(-5%,${y}%) rotate(${r}deg) scale(1.5)`, easing: 'ease-in-out' })), { duration: 7200, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.5, .1], [1, .5]], 7200);
+  await wait(700); type('Et nous sommes descendus le chercher.'); await wait(5000); hush(); await wait(300);
 
-  // 6. les coups, tout près
-  s = shot(`<div class="lueur"></div><div class="bete" style="left:63%">${img('sil-horror2', 'height:58vh')}</div><div class="bete" style="left:78%">${img('sil-horror3', 'height:44vh')}</div><div class="bete" style="left:42%">${img('sil-horror', 'height:27vh')}</div>`, 900);
-  fade(q(s, '.lueur'), [[0, 0], [.5, .15], [.62, .75], [1, 1]], 4300); s.querySelectorAll('.bete').forEach((b, i) => pan(b, 'scale(.94)', `scale(${1.1 + i * .04})`, 5600, 'linear')); await wait(500); A.sfx.coups(); type('Et les coups ont repris. Tout près.'); await wait(3700); type('Ce n’était pas la radio.', 'mid'); await wait(1900); hush();
+  // 8. l'effondrement, en deux plans ; la musique s'arrête
+  A.stopMusic(1.4); A.sfx.rumble(); A.buzz([200, 80, 300]); s = shot(tab('in-eboulis', '', 'croq') + roc(18), 0); pan(q(s, '.tab'), cadre(48, 45, 1.25), cadre(47, 42, 1.45), 3400, 'linear'); chute(s, 2300); secousse(s, 2600, 1.3); type('À deux cents mètres de fond…'); await wait(3000);
+  A.sfx.boom(); A.buzz([350]); s = shot(tab('in-bouchon', '', 'croq') + roc(24) + '<i class="noir"></i>', 0); pan(q(s, '.tab'), cadre(53, 30, 1.3), cadre(53, 28, 1.6), 4200, 'cubic-bezier(.2,.6,.4,1)'); chute(s, 1500); secousse(s, 1500, 1.6); fade(q(s, '.noir'), [[0, 0], [.35, .1], [.7, 1], [1, 1]], 3000); type('…le gouffre s’est refermé derrière nous.'); await wait(4000); hush(); await wait(500);
 
-  // 7. l'attaque (même scène que dans le jeu), puis la dernière lampe
-  s = shot('', 120); document.body.dispatchEvent(new Event('scare')); await wait(2250);
-  s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 700, 'bis'); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.1)', 'scale(1.5)', 7000, 'linear'); }
-  A.music('intro', { vol: .32, fade: 2, dur: 7 }); await wait(300); type('Il existe une autre sortie.'); await wait(2300); type('Trouvez-la tant qu’il vous reste de la lumière.'); await wait(2800); fade(q(s, '.lamp'), [[0, 1], [.2, .3], [.3, .9], [.6, .15], [.7, .6], [1, 0]], 900); hush(); A.stopMusic(1.8); await wait(900); fade(s, [1, 0], 700); await wait(650);
+  // 9. le camp : la radio brisée, puis la traînée de sang
+  s = shot(tab('in-camp', '', 'croq'), 1400); pan(q(s, '.tab'), cadre(30, 62, 1.6), cadre(72, 70, 1.8), 8600, 'cubic-bezier(.45,0,.35,1)');
+  await wait(900); type('Nous avons trouvé leur camp.'); await wait(3600); type('Et leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
+
+  // 10. les coups, tout près : une ombre floue derrière la cheffe
+  s = shot(`<div class="lueur"></div><div class="bete flou" style="left:76%">${img('sil-horror2', 'height:84vh')}</div><div class="fig" style="left:25vw;top:44vh">${img('cut-leader', 'height:265vh;margin:-22.5vh 0 0 -55vh')}</div>`, 900, 'bis');
+  fade(q(s, '.lueur'), [[0, 0], [.45, .05], [.75, .6], [1, .8]], 6200); fade(q(s, '.bete'), [[0, 0], [.45, 0], [.8, .85], [1, .95]], 6200); pan(q(s, '.bete'), 'scale(.96)', 'scale(1.12)', 6600, 'linear'); pan(q(s, '.fig'), 'scale(1)', 'scale(1.05)', 6600, 'linear');
+  await wait(400); A.sfx.coups(); type('Les coups, eux, continuaient.'); await wait(3300); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(2600); hush(); A.hush();
+
+  // 11. l'attaque : un visage qu'on devine, jamais la créature entière
+  s = shot(`<div class="vis">${img('cut-horror')}</div>`, 0); fade(q(s, '.vis'), [[0, 0], [.22, 0], [.3, .95], [.5, .7], [.72, 0], [1, 0]], 2100); pan(q(s, '.vis img'), 'scale(1)', 'scale(1.16)', 2100, 'linear'); await wait(480); A.sfx.attaque(); A.buzz([320]); await wait(1900);
+
+  // 12. l'écran-titre
+  s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }
+  A.music('intro', { vol: .32, fade: 2, dur: 8 }); await wait(900); type('Il reste une sortie, quelque part.\nEt quelques heures de lumière.'); await wait(5600); hush(); A.stopMusic(2); await wait(900);
 }
 
 export async function play() {
-  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'bg-geologue', 'cut-leader', 'cut-geologue', 'sil-garde', 'sil-horror2'];
+  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'bg-geologue', 'cut-leader', 'cut-horror', 'sil-horror2', 'in-gouffre', 'in-photo', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp'];
   root = el('intro', '<div class="shots"></div><i class="voile"></i><i class="bar"></i><i class="bar b"></i><p class="cap"></p><button class="btn pass" data-a="pass">Passer</button>'); document.body.append(root);
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
@@ -78,5 +96,5 @@ export async function play() {
   await Promise.race([Promise.all([document.fonts.load('20px Elite'), A.ready('coups'), A.load('intro')]), new Promise(ok => setTimeout(ok, 2500)), end]);   // au lancement : police et premiers sons
   if (A.locked()) { const h = el('son', 'Touche l’écran pour le son'); r.append(h); addEventListener('pointerdown', () => h.remove(), { once: true }); }   // navigateur : pas de son avant un premier geste
   await Promise.race([run().catch(e => console.warn('intro', e)), end]);
-  timers.forEach(clearTimeout); timers = []; typing++; root = null; over = null; document.querySelector('.scare')?.remove(); A.hush(); r.classList.add('bye'); setTimeout(() => r.remove(), 600);
+  timers.forEach(clearTimeout); timers = []; typing++; root = null; over = null; A.hush(); A.muet(false); r.classList.add('bye'); setTimeout(() => r.remove(), 600);
 }
