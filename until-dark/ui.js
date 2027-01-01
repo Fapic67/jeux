@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 50;
+export const APPV = 51;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -241,18 +241,33 @@ function hud() {
     dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
   H.innerHTML = `<div class="rail">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
-  <div class="top glass lens"><span class="t ${left < 5 ? 'low' : ''}">${svg('lamp', 2)}${left}</span><div class="lampbar"><i style="width:${left / s.total * 100}%"></i></div><span>${svg('tiles', 2)}${stack}</span></div>
+  ${torche(left, s.total)}
   ${card ? `<button class="hz glass" data-a="card" style="color:${TINT[card[1]]}">${svg(card[1], 2)}${card[0]}</button>` : ''}
-  <div class="tr"><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
+  <div class="tr"><span class="pile glass" aria-label="${stack} tuiles à découvrir">${svg('tiles', 2)}${stack}</span><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
   <div class="log">${log.map(l => `<p>${esc(l)}</p>`).join('')}</div>${dock}`;
-  lastNow = c ? c.i : -1; targets(mine && !autre ? L : []); lenses();
+  lastNow = c ? c.i : -1; targets(mine && !autre ? L : []); lenses(); vol();
 }
+/* tuile tirée : elle sort de la pioche face cachée, glisse jusqu'à la fenêtre et s'y retourne (style.css, .vol) */
+const TIRE = 1150;
+function vol() {
+  const g = $('.place.neuf .gt'), q = $('.pile svg'); if (!g || !q) return; const a = g.getBoundingClientRect(), b = q.getBoundingClientRect(), e = document.createElement('div');
+  e.className = 'vol'; e.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;--x:${b.left + b.width / 2 - a.left - a.width / 2}px;--y:${b.top + b.height / 2 - a.top - a.height / 2}px;--age:${pl.t0 - performance.now() | 0}ms`;
+  e.innerHTML = `<div><span class="face">${g.innerHTML}</span><span class="dos"><img src="${thumb({ n: 999, type: 'plain', sh: 'X', base: [1, 1, 1, 1] }, 0, 190)}" alt="">${svg('tiles')}</span></div>`; $('.hud').append(e);
+}
+/* lampe torche : le corps se vide avec les manches ; le nombre est dans le faisceau. Sur les cinq dernières, elle clignote rarement et au hasard. */
+const torche = (n, total) => { const k = n / total, c = n <= 5 ? '#ff7a4a' : '#ffc465'; return `<div class="torche ${n <= 5 ? 'low' : ''}" role="img" aria-label="${n} manches avant le noir"><svg viewBox="0 0 210 56"><defs><linearGradient id="fx"><stop offset="0" stop-color="#ffe2a0" stop-opacity="${(.3 + .6 * k).toFixed(2)}"/><stop offset="1" stop-color="#ffb450" stop-opacity="0"/></linearGradient><linearGradient id="mt" x2="0" y2="1"><stop offset="0" stop-color="#8a6a48"/><stop offset=".25" stop-color="#4a3320"/><stop offset="1" stop-color="#160c05"/></linearGradient></defs>
+  <path class="lum" d="M118 12L210-8V64L118 44z" fill="url(#fx)"/><path d="M8 18h74l14-9h16q6 0 6 6v26q0 6-6 6H96l-14-9H8q-5 0-5-5v-10q0-5 5-5z" fill="url(#mt)" stroke="#e9b673" stroke-opacity=".7" stroke-width="1.2"/><path d="M100 10v36M105 10v36" stroke="#000" stroke-opacity=".45" stroke-width="1.5"/>
+  <rect x="11" y="23" width="66" height="10" rx="5" fill="#0a0502" stroke="#000"/><rect x="12" y="24" width="${(64 * k).toFixed(1)}" height="8" rx="4" fill="${c}" class="jus"/><ellipse class="lum" cx="118" cy="28" rx="4.5" ry="17" fill="#fff3cf"/></svg><b>${n}</b></div>`; };
+(function clignote() { setTimeout(() => { if (scr === 'game' && V && V.phase === 'play' && V.deck.length <= 5) { document.body.classList.add('clig'); setTimeout(() => document.body.classList.remove('clig'), 900); } clignote(); }, 5000 + Math.random() * 11000); })();
 function placing() {
-  const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0 }; S.focus(p.x, p.y); }
+  const p = G.pend, o = p.opts; if (!pl || pl.seq !== G.seq) { const i = o.findIndex(q => q.rots.length); pl = { seq: G.seq, i, k: 0, t0: performance.now(), neuf: true }; S.focus(p.x, p.y); A.sfx.card(); setTimeout(() => { if (pl) { pl.neuf = false; if (scr === 'game') hud(); } }, TIRE); }
   const q = o[pl.i], t = q.tile, r = q.rots[pl.k % q.rots.length]; pl.r = r;
-  S.setGhost({ ...t, x: p.x, y: p.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? p.d : undefined });
-  return `<div class="place glass lens" style="--c:${WHO[cur(G).id].c}"><div class="tpick">${o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('')}</div><div><h3 style="font-size:25px;color:var(--c)">${TILE[t.type][0]}</h3><p style="font-size:13px;margin-top:4px;line-height:1.3">${TILE[t.type][2]}</p></div>
-  <div class="row" style="width:100%">${legal(G).some(l => l.a === 'redraw') ? `<button class="btn" data-a="redraw" aria-label="Piocher une autre tuile" style="padding:0 13px">${svg('tiles')}${G.redraws}</button>` : ''}${q.rots.length > 1 ? `<button class="btn" data-a="rot" aria-label="Tourner" style="padding:0 15px">${svg('rotate')}</button>` : ''}<button class="btn main sp" data-a="put">${p.go ? 'Entrer' : 'Poser'}</button></div></div>`;
+  S.setGhost(pl.neuf ? null : { ...t, x: p.x, y: p.y, o: [0, 1, 2, 3].map(d => t.base[(d - r + 4) % 4]), a: ['ledge', 'slide'].includes(t.type) ? p.d : undefined });
+  const n = q.rots.length, rota = (a, t) => `<button class="rot" data-a="${a}" aria-label="${t}">${svg('rotate', 2)}</button>`;
+  return `<div class="place glass lens ${pl.neuf ? 'neuf' : ''}" style="--c:${WHO[cur(G).id].c};--age:${pl.t0 - performance.now() | 0}ms"><h3>${TILE[t.type][0]}</h3><p>${TILE[t.type][2]}</p>
+  <div class="tour">${n > 1 ? rota('rot0', 'Tourner à gauche') : ''}${tileCard(t, r, 190, 'gt', n > 1 ? 'data-a="rot"' : '')}${n > 1 ? rota('rot', 'Tourner à droite') : ''}</div>
+  <div class="pts">${n > 1 ? '<i></i>'.repeat(n).split('</i>').map((x, j) => x && x.replace('<i', j === pl.k % n ? '<i class="on"' : '<i') + '</i>').join('') : ''}</div>
+  <div class="bas">${o.length > 1 ? o.map((q, i) => tileCard(q.tile, i === pl.i ? r : q.rots[0] || 0, 132, i === pl.i ? 'sel' : '', q.rots.length ? `data-a="opt" data-id="${i}"` : 'style="opacity:.3"')).join('') : ''}${legal(G).some(l => l.a === 'redraw') ? `<button class="act" data-a="redraw">${svg('tiles')}Repiocher<b>${G.redraws}</b></button>` : ''}<span class="sp"></span><button class="btn main ok" data-a="put" aria-label="${p.go ? 'Poser et entrer' : 'Poser'}">${svg('check', 2.4)}</button></div></div>`;
 }
 let TG = [];
 function targets(L) {
@@ -298,7 +313,7 @@ const DO = {
   take() { takeover = true; hud(); },
   menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
   do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
-  go(b) { close(); act(JSON.parse(b.dataset.e)); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
+  go(b) { close(); act(JSON.parse(b.dataset.e)); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, rot0() { pl.k += G.pend.opts[pl.i].rots.length - 1; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const f = DO[b.dataset.a]; f && f(b); } else if (e.target === over && !over.dataset.lock) close(); });
 document.addEventListener('pointerdown', () => A.start(), { once: true });
