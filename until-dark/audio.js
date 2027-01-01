@@ -7,7 +7,7 @@ export function start() {
   if (C) { if (C.state !== 'running' && !document.hidden) C.resume(); return; } if (!on) return;
   try { C = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: .09 }); } catch { return; }  // réserve confortable : pas de coupure quand l'écran travaille
   out = C.createGain(); out.gain.value = .8; const lim = C.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .004; lim.release.value = .2; out.connect(lim); lim.connect(C.destination);
-  prepare(); document.addEventListener('visibilitychange', () => document.hidden ? C.suspend() : on && C.resume());
+  if (voulu) themer(); prepare(); document.addEventListener('visibilitychange', () => document.hidden ? C.suspend() : on && C.resume());
 }
 async function prepare() {
   try {
@@ -20,14 +20,18 @@ async function prepare() {
 function play(k, rate = 1, vol = 1, dans = 0) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(C.currentTime + dans); }
 /* musique (fichier son/<nom>.mp3) : part toujours de sa première note, même si le fichier ou le son arrive en retard (choix de l'utilisateur). La nappe s'efface dessous. */
 export const load = k => MUS[k] ||= fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).catch(() => { delete MUS[k]; });
-export async function music(k, { vol = .5, fade = 1.5, dur = 0 } = {}) {
+export async function music(k, { vol = .5, fade = 1.5, dur = 0, fin } = {}) {
   if (!C || !on) return; stopMusic(.3); const id = ++musId, t0 = performance.now(), b = await load(k);
   while (id === musId && C.state !== 'running') await new Promise(r => setTimeout(r, 80));
   if (!b || id !== musId || (performance.now() - t0) / 1000 > (dur || b.duration) - 1) return;   // trop tard : le plan est fini
   const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + fade); s.connect(g); g.connect(out); s.start(n); mus = { s, g, vol }; nappe?.gain.setTargetAtTime(.25, n, .8);
-  s.onended = () => { g.disconnect(); if (mus?.s === s) { mus = null; nappe?.gain.setTargetAtTime(1, C.currentTime, 1.5); } };
+  s.onended = () => { g.disconnect(); if (mus?.s === s) { mus = null; nappe?.gain.setTargetAtTime(1, C.currentTime, 1.5); fin?.(); } };
 }
 export function stopMusic(sec = 1) { musId++; if (!mus) return; const { s, g } = mus, n = C.currentTime; mus = null; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, sec / 4); s.stop(n + sec * 1.3); nappe?.gain.setTargetAtTime(1, n, 1.5); }
+/* thème des menus : repart de sa première note à l'écran-titre, continue d'un menu à l'autre, revient après un temps de silence, s'éteint quand la partie ou l'intro commence */
+let voulu = false, tour = 0;
+function themer() { const id = ++tour; music('intro', { vol: .4, fade: .05, dur: Infinity, fin: () => setTimeout(() => voulu && id === tour && themer(), 3000) }); }
+export function theme(oui) { if (oui === voulu) return; voulu = oui; if (oui) themer(); else { tour++; stopMusic(1.6); } }
 /* silence complet : ni nappe ni gouttes */
 export function muet(b) { sourd = b; nappe?.gain.setTargetAtTime(b ? 0 : mus ? .25 : 1, C.currentTime, b ? .08 : 1); }
 export const locked = () => !!C && on && C.state !== 'running';

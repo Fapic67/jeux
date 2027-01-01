@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 58;
+export const APPV = 59;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -51,7 +51,7 @@ const logo = () => { const [a, b] = NAME.split(' '); return `<h1 aria-label="${N
 /* écran-titre : deux images superposées, lampe éteinte et lampe allumée ; la lampe meurt avec la dernière lettre */
 function title() {
   if (majPrete) return location.reload();
-  scr = 'title'; document.body.className = 'inmenu'; tgs.innerHTML = '';
+  A.theme(true); scr = 'title'; document.body.className = 'inmenu'; tgs.innerHTML = '';
   app.innerHTML = `<section class="home title"><div class="tbg"><img src="art/titre-nuit.webp" alt=""><img class="on" src="art/titre-lampe.webp" alt=""></div><div>${logo()}<button class="btn go" data-a="enter">Start</button><button class="btn vid" data-a="intro">${svg('film')}Intro</button><button class="btn rouage" data-a="settings">${svg('gear')}Settings</button></div></section>`;
 }
 /* décor de tous les écrans d'avant partie : celui de l'écran-titre, assombri */
@@ -59,7 +59,7 @@ const decor = '<div class="tbg sombre"><img src="art/titre-nuit.webp" alt=""><im
 const retour = a => `<button class="ico glass ret" data-a="${a}" aria-label="Retour">${svg('back')}</button>`;
 function home() {
   if (majPrete) return location.reload();
-  scr = 'home'; document.body.className = 'inmenu'; tgs.innerHTML = '';
+  A.theme(true); scr = 'home'; document.body.className = 'inmenu'; tgs.innerHTML = '';
   app.innerHTML = `<section class="home choix">${decor}${retour('titre')}<div class="tuiles"><button class="glass lens" data-a="solo">${svg('user', 1.5)}Solo</button><button class="glass lens" data-a="multi">${svg('users', 1.5)}Multijoueur</button><button class="glass lens" data-a="book">${svg('book', 1.5)}Règles</button></div>
   ${localStorage.gr_room ? '<button class="btn main" data-a="resume">Reprendre la partie</button>' : ''}</section>`;
   lenses();
@@ -69,7 +69,7 @@ const PIC = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]{1,40000}$/;
 const face = p => typeof p === 'string' && PIC.test(p) ? `<img src="${p}" alt="">` : svg('user');
 const ava = () => `<button class="ava" data-a="photo" aria-label="${localStorage.gr_photo ? 'Changer ma photo' : 'Ajouter ma photo'}">${face(localStorage.gr_photo)}<u>${svg('camera', 2)}</u></button>`;
 function multi() {
-  scr = 'multi'; document.body.className = 'inmenu'; tgs.innerHTML = '';
+  A.theme(true); scr = 'multi'; document.body.className = 'inmenu'; tgs.innerHTML = '';
   app.innerHTML = `<section class="home choix">${decor}${retour('accueil')}<div class="card glass lens"><div class="row">${ava()}<label class="field sp"><input id="nm" maxlength="14" placeholder="Ton prénom" value="${esc(me)}" autocomplete="off"></label></div>
   <button class="btn main" data-a="create">Créer une partie</button>
   <label class="field code"><input id="cd" maxlength="7" placeholder="Code" autocomplete="off" autocapitalize="characters"><button class="btn" data-a="join">Rejoindre</button></label></div></section>`;
@@ -142,7 +142,7 @@ function hold(deck) {
   let w = 0; deck.addEventListener('wheel', e => { e.preventDefault(); if (performance.now() - w < 170 || Math.abs(e.deltaY) < 4) return; w = performance.now(); toCard(aim + Math.sign(e.deltaY)); }, { passive: false });
 }
 function lobby() {
-  const fresh = scr !== 'lobby' || !document.querySelector('.deck'); scr = 'lobby'; document.body.className = 'inmenu'; tgs.innerHTML = '';
+  A.theme(true); const fresh = scr !== 'lobby' || !document.querySelector('.deck'); scr = 'lobby'; document.body.className = 'inmenu'; tgs.innerHTML = '';
   const [hu, h] = host(), mine = hu === room.uid, P = picks(), n = Object.keys(P).length, me = room.uid;
   if (fresh) {
     app.innerHTML = `<section class="lobby">${decor}<div class="col"><header><button class="ico glass" data-a="leave" aria-label="Retour">${svg('back')}</button>${room.local ? '<h2>L’équipe</h2>' : `<div class="rcode glass">${code}<button class="btn" data-a="share" aria-label="Inviter">${svg('share')}<span>Inviter</span></button></div>`}</header>
@@ -163,7 +163,7 @@ function launch() {
 
 /* ---- partie : événements ---- */
 function start(c) {
-  cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; sel = -1; document.body.className = ''; close();
+  cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; A.theme(false); sel = -1; document.body.className = ''; close();
   G = newGame(c); V = G; S.clear(); S.wander(false); S.insets(96, Math.min(276, innerWidth * .34)); S.sync(G, G.turn); S.focus(0, 0, 11); app.innerHTML = '<div class="hud"></div>'; const had = events().length; merge(had > 0); if (!had) { A.sfx.turn(); say(`${WHO[cur(G).id].n} ouvre la marche`); } hud(); S.focus(cur(G).x, cur(G).y, 10.3);
 }
 function events() { const L = []; for (const [uid, d] of Object.entries(room.docs)) if (d.ev && d.ev.gid === gid) for (const j of d.ev.l) { const o = JSON.parse(j); L.push({ n: o.n, uid, own: !o.tk, e: o.e, k: uid + j }); } return sortEvents(L); }
