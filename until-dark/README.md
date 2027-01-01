@@ -20,3 +20,5 @@ Sons générés mais **préparés à l'avance** (`audio.js`, OfflineAudioContext
 
 ## Introduction (`intro.js`)
 Jouée à chaque lancement (pas après un simple rechargement : `sessionStorage.gr_vu`), réglage « Intro au lancement » sur l'écran du prénom (`localStorage.gr_nointro`), et à la demande par le bouton Intro sous Start ; environ 70 s, bouton Passer. Images fixes en couches, panoramiques et zooms, bistre et noir (esprit des scènes de Thief, 1998, à la demande de l'utilisateur). Histoire : une première équipe disparaît dans le gouffre de Valnoir ; chaque nuit sa radio n'émet que des coups ; l'équipe descend, la voûte s'effondre derrière elle ; les coups reprennent, tout près : c'étaient les claquements des horreurs. Reste à trouver l'autre sortie avant la fin des lampes.
+
+Musique : `son/intro.mp3`, générée par l'utilisateur avec Gemini (ambiance survival horror de 1996, mélodie originale). Elle démarre avec l'épigraphe et s'éteint à l'effondrement (vers 52 s) ; ses premières notes reviennent, plus bas, sur le dernier plan. Si la durée des plans change, recaler.

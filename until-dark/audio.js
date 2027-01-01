@@ -1,7 +1,7 @@
-/* Sons générés, aucun fichier. Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
+/* Bruitages générés, aucun fichier (seule la musique en est un : son/). Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
    rien de lourd en direct, sinon le son grésille sur téléphone. Rien sous 90 Hz (les petits haut-parleurs vibrent), attaques douces, volume limité. */
 import { gorge } from './voix.js';
-let C, out, amb; const BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0';
+let C, out, amb, nappe, mus = null, musId = 0; const MUS = {}, BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0';
 export function toggle() { on = !on; localStorage.gr_snd = on ? '1' : '0'; if (on) start(); if (out) out.gain.setTargetAtTime(on ? .8 : 0, C.currentTime, .1); return on; }
 export function start() {
   if (C) { if (C.state !== 'running' && !document.hidden) C.resume(); return; } if (!on) return;
@@ -12,16 +12,26 @@ export function start() {
 async function prepare() {
   try {
     for (const k in SND) BUF[k] = await render(k, C.sampleRate);
-    BUF.amb = await ambience(24000); amb = C.createBufferSource(); amb.buffer = BUF.amb; amb.loop = true; const g = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, C.currentTime, 1.5); amb.connect(g); g.connect(out); amb.start();
+    BUF.amb = await ambience(24000); amb = C.createBufferSource(); amb.buffer = BUF.amb; amb.loop = true; const g = nappe = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(mus ? .25 : 1, C.currentTime, 1.5); amb.connect(g); g.connect(out); amb.start();
   } catch {}
   (function drip() { setTimeout(() => { if (!document.hidden) play('drop', .85 + Math.random() * .6, .4 + Math.random() * .6); drip(); }, 1800 + Math.random() * 5200); })();
 }
 function play(k, rate = 1, vol = 1) { if (!C || !on || !BUF[k] || C.state !== 'running') return; const s = C.createBufferSource(), g = C.createGain(); s.buffer = BUF[k]; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(out); s.onended = () => { g.disconnect(); live.delete(s); }; live.add(s); s.start(); }
+/* musique (fichier son/<nom>.mp3) : calée sur l'image, donc reprise au bon endroit si le fichier ou le son arrive en retard. La nappe s'efface dessous. */
+export const load = k => MUS[k] ||= fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).catch(() => { delete MUS[k]; });
+export async function music(k, { vol = .5, fade = 1.5, dur = 0 } = {}) {
+  if (!C || !on) return; stopMusic(.3); const id = ++musId, t0 = performance.now(), b = await load(k);
+  while (id === musId && C.state !== 'running') await new Promise(r => setTimeout(r, 80));
+  const at = (performance.now() - t0) / 1000; if (!b || id !== musId || at > (dur || b.duration) - 1) return;
+  const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + fade); s.connect(g); g.connect(out); s.start(n, at); mus = { s, g, vol }; nappe?.gain.setTargetAtTime(.25, n, .8);
+  s.onended = () => { g.disconnect(); if (mus?.s === s) { mus = null; nappe?.gain.setTargetAtTime(1, C.currentTime, 1.5); } };
+}
+export function stopMusic(sec = 1) { musId++; if (!mus) return; const { s, g } = mus, n = C.currentTime; mus = null; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, sec / 4); s.stop(n + sec * 1.3); nappe?.gain.setTargetAtTime(1, n, 1.5); }
 export const locked = () => !!C && on && C.state !== 'running';
 /* attend qu'un son soit fabriqué */
 export async function ready(k) { while (C && on && !BUF[k]) await new Promise(r => setTimeout(r, 40)); }
 /* coupe les sons en cours (introduction passée) */
-export function hush() { for (const s of live) try { s.stop(); } catch {} live.clear(); }
+export function hush() { for (const s of live) try { s.stop(); } catch {} live.clear(); stopMusic(.5); }
 
 /* ---- fabrication ---- */
 function room(O, len, low) { const n = O.sampleRate * len | 0, b = O.createBuffer(2, n, O.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { y += (Math.random() * 2 - 1 - y) * low; d[i] = y * Math.pow(1 - i / n, 3) * Math.min(1, i / 300); } } const v = O.createConvolver(); v.buffer = b; return v; }
