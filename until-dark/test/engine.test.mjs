@@ -78,3 +78,11 @@ console.log('ok', pr, 'parties,', Math.round(ev / pr), 'actions par partie, sort
   assert(!R['4,0'] && !R['0,-2'] && !R['0,0']); assert.equal(R['3,0'].risk, 2); assert.equal(R['1,1'].risk, 0); assert.equal(R['1,1'].path.length, 2); assert.equal(R['0,-1'].risk, 9);
   const a = cur(s); assert(apply(s, { a: 'run' })); for (const d of R['1,1'].path) assert(apply(s, { a: 'move', d })); assert.deepEqual([a.x, a.y, s.ap, s.free], [1, 1, 0, 1]);
 }
+{ // sortir : définitif, tour suivant, fin quand il ne reste qu'un inconscient en bas
+  const s = mk(['medecin', 'garde', 'leader', 'plongeur']); T(s, 1, 0, 'exit', X); assert(!legal(s).some(l => l.a === 'sortir'));
+  s.cavers.forEach(c => { c.x = 1; }); const ko = s.cavers.find(c => c !== cur(s)); ko.x = 0; ko.hp = 0;
+  for (let n = 0; n < 3; n++) { assert.equal(s.phase, 'play'); const c = cur(s); assert(!c.sauf); assert(apply(s, { a: 'sortir' })); assert(c.sauf); }
+  assert.equal(s.phase, 'end'); assert.equal(s.result.medal, 'argent');
+  const z = mk(['medecin', 'garde', 'leader', 'plongeur']); T(z, 1, 0, 'exit', X); const a = cur(z); assert(apply(z, { a: 'run' })); assert(apply(z, { a: 'move', d: 1 })); assert(z.free === 2 && apply(z, { a: 'sortir' })); assert(z.free === 0);
+  for (let n = 0; n < 12 && z.phase === 'play'; n++) { assert(cur(z) !== a); apply(z, { a: 'end' }); }
+}

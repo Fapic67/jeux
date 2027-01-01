@@ -1,4 +1,4 @@
-import { reach, newGame, apply, legal, cur, sortEvents, CAVERS, DX, DY, opp, tileOf } from './engine.js';
+import { awake, reach, newGame, apply, legal, cur, sortEvents, CAVERS, DX, DY, opp, tileOf } from './engine.js';
 import { FAQ, WHO, TILE, CARD, ACT, WHY, HURT, MEDAL, DIFF, NAME, portrait, live } from './data.js';
 import { svg, die, TINT, TYPE_ICON } from './icons.js';
 import { ART } from './art.js';
@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 57;
+export const APPV = 58;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -197,7 +197,7 @@ async function play() {
   while (Q.length && gid === g0 && room) {
     const f = Q.shift(), fast = Q.length > 60; V = f.s; const c = f.who !== undefined ? f.s.cavers[f.who] : null; 
     const pris = f.t === 'cavein' ? V.cavers.filter(k => k.hp > 0 && !k.dead && !k.dive && f.hit.some(h => h.x === k.x && h.y === k.y)) : [];
-    vise = f.t === 'cavein' ? pris.map(k => k.i) : ['dice', 'hurt', 'guard', 'dead'].includes(f.t) ? [f.who] : [];
+    vise = f.t === 'cavein' ? pris.map(k => k.i) : ['dice', 'hurt', 'guard', 'dead', 'sortir'].includes(f.t) ? [f.who] : [];
     S.sync(V, vise.length ? vise[0] : V.phase === 'play' ? cur(V).i : -1);
     let ms = 0, el = null;
     switch (f.t) {
@@ -209,6 +209,7 @@ async function play() {
       case 'guard': say(`${cn(V, f.who)} est protégé${fe(V, f.who)} par le garde du corps`); S.focus(c.x, c.y); ms = 700; break;
       case 'heal': A.sfx.good(); S.flash(c.x, c.y, 0x8fffc0); say(`${cn(V, f.by)} soigne ${f.by === f.who ? 'ses plaies' : cn(V, f.who)}`); ms = 600; break;
       case 'dig': A.sfx.stone(); say('Éboulis dégagé'); ms = 500; break; case 'rope': A.sfx.good(); say('Corde posée'); ms = 500; break;
+      case 'sortir': A.sfx.win(); A.buzz([20, 40, 20]); S.focus(f.x, f.y, 10.3); S.flash(f.x, f.y, 0xffe0a0); say(`${cn(V, f.who)} sort de la grotte, sauvé${fe(V, f.who)}`); ms = 1500; break;
       case 'hide': say(`${cn(V, f.who)} est bien caché${fe(V, f.who)}`); ms = 400; break; case 'repel': A.sfx.horror(); S.flash(f.x, f.y, 0xff6050); say('L’horreur est repoussée'); ms = 700; break;
       case 'dive': case 'surface': A.sfx.water(); say(f.t === 'dive' ? 'Le plongeur disparaît sous l’eau' : 'Le plongeur refait surface'); S.focus(c.x, c.y); ms = 600; break;
       case 'blast': A.sfx.boom(); A.buzz(200); S.rumble(4); S.flash(f.x + DX[f.d] / 2, f.y + DY[f.d] / 2, 0xffb060); say('Paroi ouverte à la dynamite'); ms = 900; break;
@@ -241,14 +242,14 @@ function hud() {
   const vu = sel < 0 && c ? c.i : sel, autre = c && vu !== c.i; let dock = '';
   const boutons = (by, id) => `<div class="acts">${DOCK.filter(a => by[a]).map(a => `<button class="act ${mode === a ? 'on' : ''}" data-a="do" data-id="${a}">${svg(ACT[a][1])}${a === 'heal' && id === 'medecin' ? 'Soigner' : ACT[a][0]}${pips(Math.min(...by[a].map(l => l.cost)))}</button>`).join('')}${by.exert ? `<button class="act" data-a="do" data-id="exert">${svg('exert')}Effort</button>` : ''}</div>`;
   if (autre) {   // personnage choisi, mais ce n'est pas son tour : ce qu'il pourrait faire d'ici, assombri et inactif
-    const q = s.cavers[vu], e = WHO[q.id].f ? 'e' : '', by = {}; if (!q.dead && q.hp) legal({ ...s, turn: vu, ap: 2, lead: null, pend: null, free: 0, exerted: false }).forEach(l => (by[l.a] ||= []).push(l));
-    dock = `<div class="dock off glass lens" style="--c:${WHO[q.id].c}"><div class="pause" inert><div class="who"><h3>${WHO[q.id].n}</h3><span class="sp"></span><span class="ap"><i class="u"></i><i class="u"></i></span></div>${q.dead || !q.hp || q.dive ? `<p class="sub">${q.dead ? `Disparu${e} dans le noir` : q.dive ? 'Sous l’eau' : tileOf(s, q).rubble ? `Enseveli${e} : il faut dégager l’éboulis avant de soigner` : `Inconscient${e}`}</p>` : boutons(by, q.id)}</div><button class="btn" style="--c:${w.c}" data-a="who" data-id="${c.i}">Au tour de : ${w.n}</button></div>`;
+    const q = s.cavers[vu], e = WHO[q.id].f ? 'e' : '', by = {}; if (!q.dead && !q.sauf && q.hp) legal({ ...s, turn: vu, ap: 2, lead: null, pend: null, free: 0, exerted: false }).forEach(l => (by[l.a] ||= []).push(l));
+    dock = `<div class="dock off glass lens" style="--c:${WHO[q.id].c}"><div class="pause" inert><div class="who"><h3>${WHO[q.id].n}</h3><span class="sp"></span><span class="ap"><i class="u"></i><i class="u"></i></span></div>${q.dead || q.sauf || !q.hp || q.dive ? `<p class="sub">${q.dead ? `Disparu${e} dans le noir` : q.sauf ? `Sorti${e} de la grotte, sauvé${e}` : q.dive ? 'Sous l’eau' : tileOf(s, q).rubble ? `Enseveli${e} : il faut dégager l’éboulis avant de soigner` : `Inconscient${e}`}</p>` : boutons(by, q.id)}</div><button class="btn" style="--c:${w.c}" data-a="who" data-id="${c.i}">Au tour de : ${w.n}</button></div>`;
   } else if (c && s.pend && mine && !playing) dock = placing();
   else if (c) {
     const by = {}; L.forEach(l => (by[l.a] ||= []).push(l)); const ap = `<span class="ap">${'<i></i>'.repeat(Math.max(0, s.ap))}${'<i class="u"></i>'.repeat(Math.max(0, 2 + (s.exerted ? 1 : 0) - s.ap - (s.lead ? 1 + (s.exerted ? 1 : 0) : 0)))}</span>`;
-    dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${PAS[mode] ? `<p class="sub">Choisis où aller, ${PAS[mode]} tuiles au plus</p>` : s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.end ? `<button class="btn ${L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
+    dock = `<div class="dock glass lens" style="--c:${w.c}"><div class="who"><h3>${w.n}</h3><span class="sp"></span>${ap}</div>${mine ? `${PAS[mode] ? `<p class="sub">Choisis où aller, ${PAS[mode]} tuiles au plus</p>` : s.free ? `<p class="sub">Encore ${s.free} pas</p>` : c.dive ? '<p class="sub">Choisis où remonter</p>' : ''}${boutons(by, c.id)}${by.sortir ? `<button class="btn main" data-a="do" data-id="sortir">${svg('exit')}Sortir</button>` : ''}${by.end ? `<button class="btn ${by.sortir || L.some(l => l.cost > 0 || l.a === 'move') ? '' : 'main'}" data-a="do" data-id="end">${s.lead ? 'Rendre la main' : 'Fin du tour'}</button>` : ''}` : `<p class="sub">${playing ? '…' : esc(pname(c)) + (room.online(owner(c)) ? ' réfléchit' : ' est absent')}</p>${!playing && !room.online(owner(c)) ? '<button class="btn" data-a="take">Jouer à sa place</button>' : ''}`}</div>`;
   }
-  H.innerHTML = `<div class="rail ${vise.length ? 'jet' : ''}">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''} ${vise.includes(k.i) ? 'vise' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
+  H.innerHTML = `<div class="rail ${vise.length ? 'jet' : ''}">${s.cavers.map(k => { const st = k.dead ? 'skull' : k.sauf ? 'exit' : k.dive ? 'dive' : !k.hp ? 'heal' : k.hidden ? 'hide' : k.i === s.first ? '1' : ''; return `<div class="cw"><button class="chip ${k.i === vu ? 'sel' : ''} ${c && c.i === k.i ? 'now' + (lastNow !== k.i ? ' new' : '') : ''} ${!k.hp ? 'ko' : ''} ${k.dead ? 'dead' : ''} ${k.sauf ? 'sauf' : ''} ${vise.includes(k.i) ? 'vise' : ''}" style="--c:${WHO[k.id].c}" data-a="who" data-id="${k.i}" aria-label="${WHO[k.id].n}, ${k.hp} sur ${k.max}">${ring(k)}${portrait(k.id)}${st ? `<u>${st === '1' ? '1' : svg(st, 2.2)}</u>` : ''}</button>${k.i === vu ? `<button class="fi" data-a="fiche" data-id="${k.i}" aria-label="Fiche de ${WHO[k.id].n}">${svg('fiche', 2)}</button>` : ''}</div>`; }).join('')}</div>
   ${torche(left, s.total)}
   ${card ? `<button class="hz glass" data-a="card" style="color:${TINT[card[1]]}">${svg(card[1], 2)}${card[0]}</button>` : ''}
   <div class="tr"><span class="pile glass" aria-label="${stack} tuiles à découvrir">${svg('tiles', 2)}${stack}</span><button class="ico glass" data-a="menu" aria-label="Menu">${svg('menu')}</button></div>
@@ -324,7 +325,7 @@ const DO = {
   who(b) { const c = V.cavers[b.dataset.id]; sel = c.i; A.sfx.tap(); S.center(c.x, c.y); hud(); }, fiche(b) { const c = V.cavers[b.dataset.id]; open(`<div class="modal sheetm">${sheet(c.id, c)}</div>`); }, card() { const [n, i, d] = CARD[V.card.replace(/2$/, '')]; open(`<div class="modal glass tcard"><div style="color:${TINT[i]};font-size:58px">${svg(i, 1.4)}</div><div><h2>${n}</h2><p>${d}</p></div></div>`); },
   take() { takeover = true; hud(); },
   menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
-  do(b) { const a = b.dataset.id; if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (PAS[a]) { mode = mode === a ? null : a; A.sfx.tap(); const c = cur(G); if (mode) S.fit({ tiles: [c, ...reach(G, PAS[a])] }, 10.3); hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
+  do(b) { const a = b.dataset.id; if (a === 'sortir' && !b.dataset.ok) { const c = cur(G), R = G.cavers.filter(o => o !== c && !o.dead && !o.sauf && (o.dive || tileOf(G, o).type !== 'exit')); if (R.length && !G.cavers.some(o => o !== c && awake(o))) { A.sfx.tap(); return open(`<div class="modal glass menu"><h2>Sortir quand même ?</h2><p>${R.map(o => cn(G, o.i)).join(', ')} ${R.length > 1 ? 'sont encore' : 'est encore'} en bas. Après toi, plus personne ne viendra.</p><button class="btn main" data-a="do" data-id="sortir" data-ok="1">Sortir</button><button class="btn" data-a="close">Rester</button></div>`); } } if (a === 'sortir') close(); if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (PAS[a]) { mode = mode === a ? null : a; A.sfx.tap(); const c = cur(G); if (mode) S.fit({ tiles: [c, ...reach(G, PAS[a])] }, 10.3); hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
   go(b) { close(); const e = JSON.parse(b.dataset.e); act(e.path || e); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { const f = DO[b.dataset.a]; f && f(b); } else if (e.target === over && !over.dataset.lock) close(); });

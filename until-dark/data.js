@@ -13,7 +13,7 @@ export const WHO = {
 };
 export const TILE = {
   start: ['Gouffre', 1, 'Le point de chute. Aucun danger particulier.'],
-  exit: ['Sortie', 1, 'Cachée dans les six dernières tuiles. On y est en sécurité.'],
+  exit: ['Sortie', 1, 'Cachée dans les six dernières tuiles. On y est en sécurité. Le bouton Sortir quitte la grotte pour de bon.'],
   plain: ['Galerie', 16, 'Rien à signaler.'],
   flood: ['Inondable', 8, 'Inondation : 1 blessure. Ensuite il faut nager pour y entrer.'],
   gas: ['Émanations', 8, 'Gaz : 2 blessures, et autant en y entrant jusqu’au prochain danger.'],
@@ -49,7 +49,8 @@ export const FAQ = [
     ['Que comptent la lampe et la pile de tuiles ?', 'La lampe : les manches qui restent avant le noir. La pile : les tuiles à découvrir. La sortie est parmi les six dernières.'],
     ['Que se passe-t-il quand la lampe est vide ?', 'La partie continue. À chaque fin de manche, tous ceux qui ne sont pas sur la sortie lancent le dé : 4 ou plus, sinon ils sont dévorés.'],
     ['L’effort est-il sans risque ?', 'Non. Il donne un point d’action de plus, une fois par tour. À la fin du tour, un jet raté coûte un point de vie.'],
-    ['Quand la partie s’arrête-t-elle ?', 'Quand tous les survivants sont sur la sortie, ou quand plus personne n’est conscient. Les absents comptent comme abandonnés.'],
+    ['Que se passe-t-il quand j’atteins la sortie ?', 'Tu es à l’abri de tout. Tu peux rester sur la tuile, retourner aider les autres, ou toucher Sortir. C’est gratuit, mais définitif : tu es sauvé et tu ne joues plus.'],
+    ['Quand la partie s’arrête-t-elle ?', 'Quand tous les survivants sont sur la sortie, ou quand plus personne n’est conscient dans la grotte, les autres étant sortis. Ceux qui restent en bas comptent comme abandonnés.'],
   ]],
 ];
 export const CARD = {
@@ -57,7 +58,7 @@ export const CARD = {
   cavein: ['Éboulement', 'cave', 'Le dé désigne les tuiles qui s’effondrent.'], horror: ['Horreur', 'horror', 'Elles avancent. Une autre arrive.'], out: ['Plus de lampe', 'lamp', 'Hors de la sortie, chacun lance le dé à chaque manche. Raté : dévoré.'],
 };
 export const ACT = {
-  reveal: ['Découvrir', 'eye'], explore: ['Explorer', 'explore'], move: ['Avancer', 'boot'], swim: ['Nager', 'swim'], squeeze: ['Se glisser', 'squeeze'], run: ['Courir', 'run'], sprint: ['Sprinter', 'run'], heal: ['Soigner', 'heal'], dig: ['Dégager', 'dig'], rope: ['Corde', 'rope'], hide: ['Se cacher', 'hide'], repel: ['Repousser', 'repel'], dive: ['Plonger', 'dive'], surface: ['Remonter', 'surface'], blast: ['Dynamite', 'dynamite'], lead: ['Diriger', 'lead'], exert: ['Se dépasser', 'exert'], end: ['Fin du tour', 'end'],
+  reveal: ['Découvrir', 'eye'], explore: ['Explorer', 'explore'], move: ['Avancer', 'boot'], swim: ['Nager', 'swim'], squeeze: ['Se glisser', 'squeeze'], run: ['Courir', 'run'], sprint: ['Sprinter', 'run'], heal: ['Soigner', 'heal'], dig: ['Dégager', 'dig'], rope: ['Corde', 'rope'], hide: ['Se cacher', 'hide'], repel: ['Repousser', 'repel'], dive: ['Plonger', 'dive'], surface: ['Remonter', 'surface'], blast: ['Dynamite', 'dynamite'], lead: ['Diriger', 'lead'], sortir: ['Sortir', 'exit'], exert: ['Se dépasser', 'exert'], end: ['Fin du tour', 'end'],
 };
 export const WHY = { rope: 'pose la corde', hide: 'se cache', exert: 'paie son effort', rough: 'terrain accidenté', tremor: 'secousse', out: 'dans le noir' };
 export const HURT = { flood: 'l’eau', gas: 'le gaz', cavein: 'l’éboulement', horror: 'l’horreur', exert: 'l’effort', rough: 'les roches', tremor: 'la secousse' };

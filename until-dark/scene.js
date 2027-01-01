@@ -49,6 +49,7 @@ const beast = () => ART.img['pawn-horror'] || made('beast', 200, 260, (c, w, h) 
 });
 
 /* ---- état ---- */
+let partis = [];   // ceux qui viennent de sortir : ils s'effacent dans la lumière
 /* place du i-ème pion sur n : au bas de la pente d'un toboggan, sur son bord d'une crevasse, sinon autour du centre */
 function place(c, i, n) {
   const t = st.tiles[c.x + ',' + c.y], a = -Math.PI / 4 + i / n * 2 * Math.PI;
@@ -57,9 +58,9 @@ function place(c, i, n) {
   return [c.x + DX[t.a] * k + Math.abs(DY[t.a]) * q, c.y + DY[t.a] * k + Math.abs(DX[t.a]) * q];
 }
 export function sync(s, active) {
-  st = s; act = active; const at = {}, seen = {}; for (const c of s.cavers) if (!c.dead && !c.dive) (at[c.x + ',' + c.y] ||= []).push(c);
+  st = s; act = active; const at = {}, seen = {}; for (const c of s.cavers) if (!c.dead && !c.sauf && !c.dive) (at[c.x + ',' + c.y] ||= []).push(c);
   for (const k in at) at[k].forEach((c, i, L) => { seen[c.id] = 1; const to = place(c, i, L.length), p = pawns[c.id] ||= { p: [...to] }; Object.assign(p, { to, c, act: p.act || 0 }); });
-  for (const id in pawns) if (!seen[id]) delete pawns[id];
+  for (const id in pawns) if (!seen[id]) { if (s.cavers.some(c => c.id === id && c.sauf)) partis.push({ ...pawns[id], fond: 1, go: 0 }); delete pawns[id]; }
   const hs = {}; for (const h of s.horrors) { hs[h.id] = 1; const to = [h.x - .08, h.y - .08]; (horrors[h.id] ||= { p: [...to], k: 0, kind: (h.id - 1) % 3 }).to = to; } for (const id in horrors) if (!hs[id]) delete horrors[id];
 }
 export function pose(id) { if (pawns[id]) pawns[id].act = performance.now() + 1100; }
@@ -99,7 +100,7 @@ const midX = () => W / 2 + (off[0] - off[1]) / 2, mid = () => H / 2 + (drift ? 0
 const sx = (x, y) => (x - cx - y + cy) * HW * unit() + midX(), sy = (x, y) => (x - cx + y - cy) * HH * unit() + mid();
 const back = (X, Y) => [(X / HW + Y / HH) / 2 / unit(), (Y / HH - X / HW) / 2 / unit()];   // écart à l'écran -> écart sur le plateau
 export const project = (x, y) => [sx(x, y), sy(x, y)];
-export function clear() { st = null; pawns = {}; horrors = {}; slots = []; ghost = null; fl = []; falls = {}; for (const k in tex) if (k[0] === 't') delete tex[k]; for (const o of [chute, avant]) for (const k in o) delete o[k]; }
+export function clear() { st = null; partis = []; pawns = {}; horrors = {}; slots = []; ghost = null; fl = []; falls = {}; for (const k in tex) if (k[0] === 't') delete tex[k]; for (const o of [chute, avant]) for (const k in o) delete o[k]; }
 
 export function init(c, cb) {
   cv = c; g = cv.getContext('2d', { alpha: false }); dark = mk(8, 8); dg = dark.getContext('2d'); onFrame = cb.frame; onTap = cb.tap; onCry = cb.cry;
@@ -146,6 +147,7 @@ function tick(t) {
   for (const k in chute) if (!tas.some(t => t.x + ',' + t.y === k)) delete chute[k];
   /* ordre : blessé à terre, puis l'éboulis qui le recouvre, puis celui qui tient debout dessus */
   const men = [...tas.map(t => [t.x + t.y + .36, () => monceau(t, u, dt)]), ...gaz.map(t => [t.x + t.y + .38, () => brume(t, u, s)]), ...Object.values(pawns).map(p => { const r = st && st.tiles[p.c.x + ',' + p.c.y]?.rubble && !(p.go > .2); return [p.p[0] + p.p[1] + (r && p.c.hp > 0 ? .4 : 0), () => man(p, u, s, r && p.c.hp > 0 ? u * .2 : 0)]; }), ...Object.values(horrors).map(h => [h.p[0] + h.p[1], () => creature(h, u, s)])]; men.sort((a, b) => a[0] - b[0]).forEach(m => m[1]());
+  partis = partis.filter(p => (p.fond -= dt * .75) > 0); for (const p of partis) { const k = 1 - p.fond, [x, y] = project(...p.p); man(p, u, s, k * u * .22); g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(Math.min(1, k * 1.1) * Math.PI); spr(glow('255,232,180'), x, y - u * .4, u * .95, u * 2.1); spr(glow('255,246,225'), x, y - u * .35, u * .45, u * 1.5); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
   g.globalCompositeOperation = 'lighter'; for (const f of [...fl]) { f.k -= dt * 1.4; if (f.k <= 0) { fl.splice(fl.indexOf(f), 1); continue; } g.globalAlpha = f.k; spr(glow(f.c), ...project(f.x, f.y), u * (1.6 + (1 - f.k) * 1.4)); }
   for (const d of dust) { g.globalAlpha = .1 + .12 * Math.sin(s * d[2] + d[3]); if (g.globalAlpha > 0) spr(glow('150,210,255'), ((d[0] + s * .004 * d[2] - cx * .03) % 1 + 1) % 1 * W, ((d[1] + Math.sin(s * .1 + d[3]) * .03 - cy * .03) % 1 + 1) % 1 * H, 5 * d[2] + 2); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   onFrame && onFrame();
@@ -165,10 +167,11 @@ function brume(t, u, s) {
 }
 function man(p, u, s, haut = 0) {
   const c = p.c, on = c.i === act, col = WHO[c.id].c, [x, y0] = project(...p.p), y = y0 - haut, up = c.hp > 0, r = u * .125;
+  const fond = p.fond ?? 1; g.globalAlpha = fond;
   g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(x, y, r * 1.25, r * .62, 0, 0, 7); g.fill();
   if (on) { g.globalAlpha = .5 + Math.sin(s * 3) * .2; spr(glow(rgbOf(col)), x, y, r * 6, r * 3.4); g.globalAlpha = 1; }
   g.strokeStyle = col; g.lineWidth = Math.max(2, u * .018); g.beginPath(); g.ellipse(x, y, r, r * .48, 0, 0, 7); g.stroke();
-  const acting = up && p.act > performance.now(), i = pic(c.id, up ? (acting ? 'act' : '') : 'down'), own = ART.img['pawn-' + c.id], h = u * (own ? .72 * (POSE[c.id] && up ? POSE[c.id][2] : 1) : .62), w = h * i.width / i.height; g.globalAlpha = c.hidden ? .4 : up ? 1 : .8;
+  const acting = up && p.act > performance.now(), i = pic(c.id, up ? (acting ? 'act' : '') : 'down'), own = ART.img['pawn-' + c.id], h = u * (own ? .72 * (POSE[c.id] && up ? POSE[c.id][2] : 1) : .62), w = h * i.width / i.height; g.globalAlpha = (c.hidden ? .4 : up ? 1 : .8) * fond;
   if (up) { const hop = Math.abs(Math.sin(s * 10)) * h * .06 * (p.go || 0), tl = Math.sin(s * 10) * .06 * (p.go || 0), br = 1 + Math.sin(s * 1.9 + c.i * 1.7) * .008; g.save(); g.translate(x, y + 2 - hop); g.rotate(tl); g.scale(p.flip ? -1 : 1, br); g.drawImage(i, -w / 2, -h, w, h); if (own) { g.globalCompositeOperation = 'lighter'; const l = LAMP[c.id] || [55, 5]; for (const q of l[3] ? [l, [l[3], l[4]]] : [l]) spr(glow('255,225,160'), w * (q[0] / 100 - .5), -h * (1 - q[1] / 100), u * (l[3] ? .13 : .17)); } g.restore(); } else if (ART.img['pawn-' + c.id + '-down']) g.drawImage(i, x - w / 2, y - h * .7, w, h); else { g.save(); g.translate(x, y - r * .5); g.rotate(Math.PI / 2); g.drawImage(i, -w / 2, -h / 2, w, h); g.restore(); }
   g.globalAlpha = 1; if (up && !ART.img['pawn-' + c.id]) { g.globalCompositeOperation = 'lighter'; spr(glow('255,225,160'), x, y - h * .83, u * .2); g.globalCompositeOperation = 'source-over'; }
 }

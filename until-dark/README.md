@@ -24,6 +24,7 @@ Sons générés mais **préparés à l'avance** (`audio.js`, OfflineAudioContext
 - Toboggan : règle stricte (choix de l'utilisateur) : on est en bas dès qu'on entre, remonter demande une corde, d'où qu'on vienne.
 - Jet de dé, éboulement, blessure : `vise` (ui.js) = personnages concernés ; leur portrait brille, les autres s'effacent, la vue se centre sur eux et le dé se pose à côté.
 - Courir, sprinter : `reach()` (engine.js) donne les tuiles atteignables et le chemin le moins dangereux ; un toucher envoie tout le trajet (`act([...])`). Coût payé au choix de la tuile ; pas rouge = trajet à risque.
+- Sortie : bouton Sortir (`sortir`, gratuit, définitif, `c.sauf`). Fin : tous les survivants sur la sortie, ou plus personne de conscient en bas. Confirmation si le dernier conscient laisse quelqu'un.
 - Manches restantes : `torche()` dans `ui.js`, lampe torche qui se vide ; clignotement rare et au hasard sur les cinq dernières (`clignote`). Pioche au-dessus de la fenêtre de tuile ; la tuile tirée en sort et se retourne (`vol()`, 1,15 s).
 - Mise à jour forcée au lancement : `miseAJour()` dans `ui.js`, avec `sw.js`.
 

@@ -115,7 +115,7 @@ export function distances(s, from) { // pas d'horreur : seuls les murs arrêtent
 /* ---- qui joue ---- */
 export const cur = s => s.cavers[s.lead ? s.lead.who : s.turn];
 const has = (s, id) => s.cavers.find(c => c.id === id);
-const awake = c => !c.dead && c.hp > 0;
+export const awake = c => !c.dead && !c.sauf && c.hp > 0;   // sauf : sorti pour de bon, il ne joue plus
 
 /* ---- effets visibles (animations et journal) ---- */
 let FX = null;
@@ -222,7 +222,8 @@ export function legal(s) {
   }
   const canMove = [0, 1, 2, 3].some(d => { const u = canLeave(t, c, d) && linked(s, t, d); return u && (c.id === 'grimpeur' || (!u.rubble && u.type !== 'squeeze')) && (c.id === 'plongeur' || !u.flooded); });
   if (canMove && !s.free) { add('run', 2); if (c.id === 'medecin') add('sprint', 1); }
-  for (const o of s.cavers) if (!o.dead && !o.dive && o.x === c.x && o.y === c.y && o.hp < o.max && !(o.hp <= 0 && t.rubble)) {   // enseveli : il faut d'abord dégager l'éboulis
+  if (t.type === 'exit') add('sortir', 0);
+  for (const o of s.cavers) if (!o.dead && !o.sauf && !o.dive && o.x === c.x && o.y === c.y && o.hp < o.max && !(o.hp <= 0 && t.rubble)) {   // enseveli : il faut d'abord dégager l'éboulis
     if (c.id === 'medecin' && o !== c) add('heal', 1, { who: o.i }); else add('heal', 2, { who: o.i });
   }
   const dig = c.id === 'geologue' ? 1 : 2;
@@ -297,6 +298,7 @@ export function apply(s, e, sink) {
     case 'heal': { const o = s.cavers[m.who]; o.hp++; fx(s, 'heal', { who: o.i, by: c.i }); break; }
     case 'dig': at(s, m.x, m.y).rubble = false; fx(s, 'dig', { x: m.x, y: m.y, who: c.i }); break;
     case 'rope': if (c.id === 'grimpeur' || check(s, c, 'rope')) { t.rope = true; s.ropes--; fx(s, 'rope', { x: t.x, y: t.y, who: c.i }); } break;
+    case 'sortir': c.sauf = true; c.hidden = false; s.free = 0; fx(s, 'sortir', { who: c.i, x: c.x, y: c.y }); break;
     case 'hide': s.hidThis = true; if (c.streak >= 2) { c.hidden = true; } else c.hidden = check(s, c, 'hide'); if (c.hidden) fx(s, 'hide', { who: c.i }); break;
     case 'repel': s.horrors = s.horrors.filter(h => h !== s.horrors.find(h => h.x === m.x && h.y === m.y)); fx(s, 'repel', { x: m.x, y: m.y, who: c.i }); break;
     case 'dive': c.dive = true; s.ap = 0; fx(s, 'dive', { who: c.i }); break;
@@ -398,7 +400,7 @@ function hazard(s) {
     if (b === 'cavein') cavein(s);
   }
 }
-/* Fin : tous les survivants dehors, ou plus personne de conscient. */
+/* Fin : tous les survivants dehors, ou plus personne de conscient dans la grotte (les sortis n'y sont plus). */
 function over(s) {
   if (s.phase === 'end') return true;
   const live = s.cavers.filter(c => !c.dead), out = c => !c.dive && tileOf(s, c).type === 'exit';
