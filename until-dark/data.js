@@ -19,11 +19,38 @@ export const TILE = {
   gas: ['Émanations', 8, 'Gaz : 2 blessures, et autant en y entrant jusqu’au prochain danger.'],
   cave: ['Éboulement', 12, 'S’effondre si le dé tombe sur l’un de ses deux chiffres : 3 blessures.'],
   horror: ['Tanière', 8, 'Les horreurs apparaissent ici. Ne finis pas ton tour dessus.'],
-  squeeze: ['Boyau', 3, '2 points d’action pour s’y glisser.'],
+  squeeze: ['Boyau', 3, '2 points d’action pour s’y glisser. Découvert en explorant, on y entre sans supplément.'],
   ledge: ['Crevasse', 3, 'Infranchissable sans corde.'],
   slide: ['Toboggan', 3, 'On descend. On ne remonte pas sans corde.'],
   rough: ['Terrain accidenté', 3, 'Jet de dé en entrant, sinon 1 blessure.'],
 };
+/* FAQ du livret : chaque réponse décrit ce que fait engine.js ; à corriger si une règle change. */
+export const FAQ = [
+  ['Se déplacer', [
+    ['Découvrir ou Explorer, quelle différence ?', 'Découvrir pose la tuile et tu restes où tu es : 1 point. Explorer la pose et t’y fait entrer aussitôt, pour 1 point aussi. C’est plus rapide, mais tu entres sans savoir sur quoi tu tombes.'],
+    ['Pourquoi entrer dans un boyau ne coûte parfois qu’un point ?', 'Si tu le découvres en explorant, tu y entres dans la foulée. Un boyau déjà posé coûte 2 points, sauf pour la grimpeuse, qui y passe en marchant.'],
+    ['Je suis devant une crevasse ou un toboggan, comment passer ?', 'Crevasse : il faut une corde, dans les deux sens. Toboggan : on descend librement, la corde ne sert qu’à remonter. Une corde posée reste en place et sert à tout le monde.'],
+    ['Pourquoi une tuile piochée est-elle défaussée ?', 'Elle aurait fermé la grotte, sans plus aucun passage à explorer. Le jeu prend la suivante, sans te coûter de point.'],
+  ]],
+  ['Blessures et soins', [
+    ['Peut-on soigner quelqu’un sous un éboulis ?', 'Pas s’il est inconscient : il faut d’abord dégager la tuile. Dégager coûte 2 points, 1 pour le géologue, depuis la tuile elle-même ou une tuile voisine reliée.'],
+    ['Peut-on se soigner soi-même ?', 'Oui, tant que tu es conscient : 2 points d’action pour un point de vie. Le médecin soigne les autres pour 1 point, mais paie 2 pour se soigner.'],
+    ['Que risque un inconscient ?', 'Plus rien tant qu’il reste des lampes : ni les dangers ni les horreurs ne le touchent. Un seul point de vie rendu suffit à le relever. Mais s’il est encore là quand les lampes sont vides, il lance le dé comme les autres.'],
+    ['De quoi le garde du corps protège-t-il ?', 'De l’eau, du gaz, des éboulements et des secousses, pour ceux qui partagent sa tuile. Pas des horreurs, ni du terrain accidenté, ni du prix d’un effort. Et il ne se protège pas lui-même.'],
+  ]],
+  ['Dangers et horreurs', [
+    ['Le gaz reste-t-il longtemps ?', 'Jusqu’à la prochaine carte Danger. D’ici là, entrer sur une tuile à émanations coûte 2 points de vie, même si tu viens de la découvrir en explorant.'],
+    ['L’eau redescend-elle ?', 'Non. Une tuile inondée le reste jusqu’à la fin. Y entrer coûte 2 points d’action, sauf pour le plongeur, et elle peut encore blesser à la prochaine inondation.'],
+    ['Qui les horreurs poursuivent-elles ?', 'La proie la plus proche, à sept tuiles de chemin au plus. Ni l’eau, ni les éboulis, ni les crevasses ne les arrêtent. Sans proie à portée, elles disparaissent. Il n’y en a jamais plus de trois.'],
+    ['Combien de temps reste-t-on caché ?', 'Jusqu’à la fin de la manche. Il faut réussir un jet. Si tu t’es caché à tes deux derniers tours, tu réussis d’office au troisième.'],
+  ]],
+  ['La partie', [
+    ['Que comptent la lampe et la pile de tuiles ?', 'La lampe : les manches qui restent avant le noir. La pile : les tuiles à découvrir. La sortie est parmi les six dernières.'],
+    ['Que se passe-t-il quand la lampe est vide ?', 'La partie continue. À chaque fin de manche, tous ceux qui ne sont pas sur la sortie lancent le dé : 4 ou plus, sinon ils sont dévorés.'],
+    ['L’effort est-il sans risque ?', 'Non. Il donne un point d’action de plus, une fois par tour. À la fin du tour, un jet raté coûte un point de vie.'],
+    ['Quand la partie s’arrête-t-elle ?', 'Quand tous les survivants sont sur la sortie, ou quand plus personne n’est conscient. Les absents comptent comme abandonnés.'],
+  ]],
+];
 export const CARD = {
   tremor: ['Secousse', 'tremor', 'Chacun lance le dé : 4 ou plus, sinon 1 blessure.'], flood: ['Inondation', 'water', 'L’eau monte sur toutes les tuiles inondables.'], gas: ['Émanations', 'gas', 'Le gaz envahit les tuiles vertes.'],
   cavein: ['Éboulement', 'cave', 'Le dé désigne les tuiles qui s’effondrent.'], horror: ['Horreur', 'horror', 'Elles avancent. Une autre arrive.'], out: ['Plus de lampe', 'lamp', 'Hors de la sortie, chacun lance le dé à chaque manche. Raté : dévoré.'],

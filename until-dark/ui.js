@@ -1,5 +1,5 @@
 import { newGame, apply, legal, cur, sortEvents, CAVERS, DX, DY, opp, tileOf } from './engine.js';
-import { WHO, TILE, CARD, ACT, WHY, HURT, MEDAL, DIFF, NAME, portrait, live } from './data.js';
+import { FAQ, WHO, TILE, CARD, ACT, WHY, HURT, MEDAL, DIFF, NAME, portrait, live } from './data.js';
 import { svg, die, TINT, TYPE_ICON } from './icons.js';
 import { ART } from './art.js';
 import { thumb } from './shape.js';
@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 53;
+export const APPV = 54;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -285,9 +285,10 @@ function book() {
   const li = (...k) => `<div class="li">${k.map(([a, n]) => `<span>${svg(ACT[a][1])}${ACT[a][0]} ${pips(n)}</span>`).join('')}</div>`;
   const B = { tour: `<div class="steps"><div><h3>Le but</h3>Trouver la sortie, cachée dans les six dernières tuiles, et y amener tout le monde avant la dernière lampe. Aucun abandonné : or. Un : argent. Deux : bronze. Trois : c’est perdu.</div><div><h3>Ton tour</h3>Deux points d’action.${li(['reveal', 1], ['explore', 1], ['move', 1], ['run', 2], ['heal', 2], ['swim', 2], ['squeeze', 2], ['dig', 2], ['rope', 2], ['hide', 2])}</div><div><h3>Effort</h3>Un troisième point, puis un jet à la fin du tour. Raté : une blessure.</div><div><h3>Jet de dé</h3>4 ou plus : réussi. Il en faut un pour la corde et pour se cacher.</div><div><h3>Fin de manche</h3>Les horreurs avancent d’une tuile vers la proie la plus proche, puis une carte Danger tombe. Chaque carte est une lampe de moins.</div><div><h3>À terre</h3>Sans point de vie, tu es inconscient. Un autre doit venir te soigner. Enseveli sous un éboulis, il faut d’abord le dégager.</div></div>`,
     tuiles: `<div class="tgrid">${Object.entries(TILE).map(([k, [n, q, d]]) => `<div class="ti">${ETAT[k] ? `<span class="duo">${tileCard(demo(k))}${tileCard({ ...demo(k), ...ETAT[k] })}</span>` : tileCard(demo(k))}<div><h3>${n}<small>×${q}</small></h3><p>${d}</p></div></div>`).join('')}</div>`,
+    faq: `<div class="faq">${FAQ.map(([h, q]) => `<section><h3>${h}</h3>${q.map(([a, b]) => `<details name="faq"><summary>${a}</summary><p>${b}</p></details>`).join('')}</section>`).join('')}</div>`,
     dangers: `<div class="tgrid">${Object.values(CARD).map(([n, i, d]) => `<div class="ti"><i style="color:${TINT[i] || '#ffd58a'}">${svg(i)}</i><div><h3>${n}</h3><p>${d}</p></div></div>`).join('')}</div>`,
     icones: `<div class="tgrid">${[['rope', 'Corde', 'Rend une crevasse ou un toboggan franchissable, pour toujours. Six en tout.'], ['dynamite', 'Dynamite', 'Une paroi ouverte par l’ingénieur. Trois en tout.'], ['cave', 'Éboulis', 'Jeton plein : tuile bloquée. Il faut la dégager.'], ['water', 'Eau', 'Jeton plein : inondée. Il faut nager.'], ['gas', 'Gaz', 'Jeton plein : le gaz est actif jusqu’au prochain danger.'], ['lamp', 'Lampes', 'Manches restantes avant le noir complet.'], ['tiles', 'Pioche', 'Tuiles restantes, sortie comprise.']].map(([i, n, d]) => `<div class="ti"><i style="color:${TINT[i] || '#ffd58a'}">${svg(i)}</i><div><h3>${n}</h3><p>${d}</p></div></div>`).join('')}</div>` };
-  open(`<div class="modal glass book"><div class="seg">${[['tour', 'Règles'], ['tuiles', 'Tuiles'], ['dangers', 'Dangers'], ['icones', 'Icônes']].map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="in">${B[tab]}</div></div>`);
+  open(`<div class="modal glass book"><div class="seg">${[['tour', 'Règles'], ['tuiles', 'Tuiles'], ['dangers', 'Dangers'], ['icones', 'Icônes'], ['faq', 'FAQ']].map(([k, n]) => `<button data-a="tab" data-id="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="in">${B[tab]}</div></div>`);
 }
 
 /* ---- commandes ---- */
