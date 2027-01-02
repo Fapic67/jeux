@@ -46,14 +46,15 @@ async function run() {
   await wait(500); type('Six spéléologues sont descendus pour l’étudier.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
 
   // 4. son dernier message, puis sa lampe meurt
-  s = shot(`<div class="cam">${img('in-frere', '', 'full')}${img('in-frere-lampe', '', 'full lamp')}</div>`, 900); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 52%'; pan(c, 'scale(2.7)', 'scale(1.15)', 8600); }
+  s = shot(`<div class="cam">${img('in-frere', '', 'full')}${img('in-frere-lampe', '', 'full lamp')}</div>`, 900); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 52%'; pan(c, 'scale(2.7)', 'scale(1.15)', 13800); }
   await wait(500); type('Il a envoyé un message le troisième jour :\n« Harry est mort, envoyez… »'); await wait(4700);
-  fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis, plus rien.'); await wait(2000); hush();
+  fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis, plus rien.'); await wait(2300);
+  type('La roche était instable, tout menaçait de céder.\nLes secours ont renoncé.'); await wait(5000); hush();
 
   // 5. chez elle, la nuit, la radio est restée allumée (son : souffle dès le début du plan, claquements à 4 s) : du haut-parleur de la radio jusqu'à son visage
   s = shot(tab('in-radio').replace('</div>', '<i class="onde" style="left:75%;top:67%"></i><i class="onde" style="left:75%;top:67%"></i></div>'), 900);
   q(s, '.tab').animate([{ transform: cadre(84, 66, 2.1), easing: 'cubic-bezier(.3,0,.7,1)' }, { transform: cadre(79, 64, 1.8), offset: .42, easing: 'cubic-bezier(.5,0,.25,1)' }, { transform: cadre(47, 38, 1.65) }], { duration: 9800, fill: 'both' });
-  A.sfx.signal(); await wait(400); type('Les secours ont renoncé.\nMoi, j’ai laissé la radio allumée.'); await wait(3600);
+  A.sfx.signal(); await wait(400); type('Moi, j’ai laissé la radio allumée.'); await wait(3600);
   s.querySelectorAll('.onde').forEach((o, i) => o.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 1100, delay: i * 520, iterations: 3, fill: 'both' }));
   await wait(500); type('Une nuit, un signal.\nTrois brefs. Trois longs. Trois brefs.'); await wait(4600); hush(); await wait(200);
 
