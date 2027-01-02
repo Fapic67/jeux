@@ -1,6 +1,6 @@
 /* Séquence d'introduction : images fixes en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
    Montage validé par l'utilisateur sur storyboard. La cheffe raconte : son frère menait la première équipe, disparue ; un SOS à la radio ; elle descend avec la sienne ; l'entrée s'effondre ;
-   le signal n'était pas la radio : en 10, le même rythme, en claquements. Toutes les images sont finales. Même nom de fichier = remplacement direct.
+   le signal n'était pas la radio : en 10, le même rythme, en claquements. Provisoire : in-faille (plan 2). Même nom de fichier = remplacement direct.
    play() rend une promesse, résolue à la fin ou quand on passe. */
 import { ART } from './art.js';
 import * as A from './audio.js';
@@ -37,12 +37,12 @@ async function run() {
   // 1. écran noir, silence complet
   A.muet(true); let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Dicton de Valnoir</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
 
-  // 2. le gouffre : la musique commence à sa toute première note, sans fondu
-  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-gouffre'), 1600); pan(q(s, '.tab'), cadre(44, 50, 1.03), cadre(64, 64, 1.7), 9500, 'cubic-bezier(.4,0,.7,1)');
-  await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nAu matin, un gouffre s’était ouvert.'); await wait(6700); hush(); await wait(400);
+  // 2. la faille : la musique commence à sa toute première note, sans fondu ; un grondement discret dessous
+  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-faille'), 1600); pan(q(s, '.tab'), cadre(64, 50, 1.75), cadre(66, 48, 1.5), 9500, 'cubic-bezier(.3,0,.5,1)');
+  A.sfx.rumble(.45); secousse(s, 3400, .7); await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nEt la montagne s’est ouverte.'); await wait(6700); hush(); await wait(400);
 
-  // 3. la photo de la première équipe, jusqu'au frère
-  s = shot(tab('in-photo'), 900); pan(q(s, '.tab'), cadre(50, 50, 1.02), cadre(39, 53, 2), 7800, 'cubic-bezier(.45,0,.3,1)');
+  // 3. la première équipe au bord du gouffre, jusqu'au frère et sa radio
+  s = shot(tab('in-gouffre'), 900); pan(q(s, '.tab'), cadre(62, 46, 1.2), cadre(14, 50, 1.9), 7800, 'cubic-bezier(.5,0,.3,1)');
   await wait(500); type('Six spéléologues sont descendus en dresser la carte.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
 
   // 4. son dernier message, puis sa lampe meurt
@@ -89,7 +89,7 @@ async function run() {
 
 export async function play() {
   A.theme(false);
-  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'cut-horror', 'sil-horror2', 'in-gouffre', 'in-photo', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp', 'in-radio', 'in-derriere'];
+  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'cut-horror', 'sil-horror2', 'in-gouffre', 'in-faille', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp', 'in-radio', 'in-derriere'];
   root = el('intro', '<div class="shots"></div><i class="voile"></i><i class="bar"></i><i class="bar b"></i><p class="cap"></p><button class="btn pass" data-a="pass">Passer</button>'); document.body.append(root);
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
