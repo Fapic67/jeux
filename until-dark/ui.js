@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 81;
+export const APPV = 82;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -109,15 +109,19 @@ function changed(r) {
   if (h.cfg && h.cfg.gid) { if (h.cfg.gid !== gid) start(h.cfg); else merge(); } else if (scr !== 'lobby' || !over.classList.contains('on')) lobby();
 }
 /* joueurs à gauche, cartes des personnages à faire défiler à droite. L'écran est construit une fois puis mis à jour, pour garder la carte affichée. */
-/* éventail de cartes sur une diagonale, la précédente et la suivante un peu penchées : le doigt entraîne la pile, un ressort amorti la pose. Tout passe par des transformations (aucun défilement natif) pour rester fluide. */
+/* tas de cartes : la suivante attend en bas, penchée, et vient se poser sur la précédente ; les cartes posées restent dessous, chacune avec son petit désordre (TAS) ; en arrière, celle du dessus se retire : le doigt entraîne la pile, un ressort amorti la pose. Tout passe par des transformations (aucun défilement natif) pour rester fluide. */
 let at = 0, vit = 0, aim = 0, grab = null, raf = 0, last = 0, moved = 0; const DIAG = .2; // décalage en x pour 1 en y
+const TAS = [[-4.2, -6, 0], [3.2, 9, -5], [-2.2, 7, 4], [4.6, -4, -3], [-5, 2, -4], [2.6, -8, 3], [-3.4, 8, -2], [4, -3, 2]]; let pose = 0, file = false;   // angle, dx, dy de chaque carte une fois recouverte
+/* glissement : une fois par carte, dès qu'elle part */
+function glisse() { const d = at - pose, s = Math.sign(d); if (pose + s < 0 || pose + s >= ids.length) return; if (!file && Math.abs(d) > .1) { file = true; A.glisse(s); } if (Math.abs(d) > .97) { pose += s; file = false; } if (still()) { pose = aim; file = false; } }
 const still = () => !grab && Math.abs(at - aim) < .002 && Math.abs(vit) < .02;
 function lay() {
   const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .08, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight;
   C.forEach((c, i) => {
-    const t = i - at, k = Math.max(0, -t), n = Math.max(0, t), y = n * (h + 5) - k * (h - 24), see = t > -2.3 && t < 2.3; // les voisines sont préparées à l'avance
-    if (see) { c.style.transform = `translate3d(${(y * DIAG).toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${(Math.max(-1.5, Math.min(1.5, t)) * 4).toFixed(3)}deg)`; c.lastElementChild.style.opacity = (Math.min(1, n) * .22 + Math.min(1, k) * .56).toFixed(3); }
+    const t = i - at, k = Math.max(0, -t), n = Math.max(0, t), y = n * (h + 5), see = t < 2.3, m = Math.min(1, k), e = m * m * (3 - 2 * m), [r, dx, dy] = TAS[i % 8]; // les voisines sont préparées à l'avance
+    if (see) { c.style.transform = `translate3d(${(y * DIAG + dx * e).toFixed(2)}px,${(y + dy * e).toFixed(2)}px,0) rotate(${(Math.min(1.5, n) * 4 + r * e).toFixed(3)}deg)`; c.lastElementChild.style.opacity = (Math.min(1, n) * .22 + m * .26 + Math.min(3, Math.max(0, k - 1)) * .07).toFixed(3); }
     if (c._see !== see) c.style.visibility = (c._see = see) ? '' : 'hidden';
+    if (c._sous !== k > 1.5) c.classList.toggle('sous', c._sous = k > 1.5);
     c.classList.toggle('tap', i === near && ready);   // bouton utilisable dès que la carte arrive ; animations (on, z) seulement une fois la pile immobile, sinon l'image saute
     const on = i === near && fixe; if (c.classList.contains('on') !== on && (on || fixe)) { c.classList.toggle('on', on); if (on) { document.querySelectorAll('.pcard.z').forEach(o => o !== c && o.classList.remove('z')); c.classList.add('z'); } }
   });
@@ -126,7 +130,7 @@ function step(now) {
   const deck = $('.deck'); raf = 0; if (!deck) return; let dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
   if (grab) { const p = at; at += (grab.to - at) * (1 - Math.exp(-dt * 38)); vit += ((at - p) / dt - vit) * .35; }
   else for (; dt > 0; dt -= .004) { const q = Math.min(dt, .004), w = 13; vit += (w * w * (aim - at) - 2 * w * .92 * vit) * q; at += vit * q; }
-  if (still()) { at = aim; vit = 0; } lay(); deck.classList.toggle('mv', !still()); if (!still()) raf = requestAnimationFrame(step);
+  if (still()) { at = aim; vit = 0; } glisse(); lay(); deck.classList.toggle('mv', !still()); if (!still()) raf = requestAnimationFrame(step);
 }
 const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
 const toCard = i => { aim = Math.max(0, Math.min(ids.length - 1, i)); go(); };
@@ -149,7 +153,7 @@ function lobby() {
     app.innerHTML = `<section class="lobby">${decor}<div class="col"><header><button class="ico glass" data-a="leave" aria-label="Retour">${svg('back')}</button>${room.local ? '<h2>L’équipe</h2>' : `<div class="rcode glass">${code}<button class="btn" data-a="share" aria-label="Inviter">${svg('share')}<span>Inviter</span></button></div>`}</header>
     <div class="players"></div><div class="seg"></div><button class="btn main" data-a="start"></button></div>
     <div class="deck">${ids.map(id => `<article class="pcard" data-card="${id}" data-a="see" data-id="${id}">${sheet(id, null, `<button class="btn" data-a="pick" data-id="${id}"></button>`)}<i class="shade"></i></article>`).join('')}</div></section>`;
-    const deck = $('.deck'); deck.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {})); hold(deck); grab = null; vit = 0; at = aim; lay();
+    const deck = $('.deck'); deck.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {})); hold(deck); grab = null; vit = 0; at = pose = aim; file = false; lay();
   }
   const deja = new Set([...document.querySelectorAll('.mine button')].map(b => b.dataset.id));   // seul le nouveau venu apparaît en fondu
   $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}">${room.local ? (l.length ? '' : '<p>Choisis de quatre à six spéléos.</p>') : `<h3><span class="ava">${face(d.pic)}</span>${esc(d.name)}</h3>`}<div class="mine">${l.map(id => `<button class="${deja.has(id) ? '' : 'neuf'}" data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
@@ -321,7 +325,7 @@ const DO = {
   solo() { enter('LOCAL', { host: true }); }, resume() { enter(localStorage.gr_room, { resume: true }); },
   book, tab(b) { tab = b.dataset.id; book(); }, leave() { leave(true); }, quit() { leave(true); }, pause() { leave(false); },
   async share() { const url = location.origin + location.pathname + '?p=' + code; try { await navigator.share({ title: NAME, text: `Rejoins l’expédition : ${code}`, url }); } catch { try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch { toast(url); } } },
-  see(b) { if (b.classList.contains('on')) return; toCard(ids.indexOf(b.dataset.id)); A.sfx.tap(); },
+  see(b) { if (b.classList.contains('on')) return; toCard(ids.indexOf(b.dataset.id)); },
   pick(b) { const sel = b.dataset.id; const P = { ...(room.docs[room.uid].picks || {}) }; P[sel] = P[sel] ? 0 : Date.now(); A.sfx.good(); room.put({ picks: P }); lobby(); },
   diff(b) { room.put({ diff: b.dataset.id }); lobby(); }, start: launch,
   again() { close(); room.put({ cfg: null, ev: null }); gid = null; G = V = null; S.wander(true); lobby(); },

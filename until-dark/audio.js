@@ -67,6 +67,7 @@ const SND = {
   rumble: [3, .45, .45, (t, a) => { a(1, 1.6, 300, .5, 120, 0, 'lowpass', .12); a(.35, .5, 700, .7, 260, .25); }], water: [2.6, .28, .5, (t, a) => { a(.5, 1.4, 420, .8, 1100, 0, 'bandpass', .25); for (let i = 0; i < 5; i++) t(380 + i * 90, .06, .12, 'sine', 700 + i * 90, .012, .3 + i * .17); }],
   gas: [2.6, .16, .4, (t, a) => a(.5, 1.6, 1700, .7, 1000, 0, 'bandpass', .3)],
   boom: [2.8, .55, .5, (t, a) => { a(1, 1.1, 1000, .5, 130, 0, 'lowpass', .006); t(170, .5, .6, 'sine', 96); }], win: [3.6, .3, .5, t => [392, 494, 587, 784].forEach((f, i) => t(f, .1, 1.4, 'sine', 0, .02, i * .16))], lose: [4, .3, .5, t => [294, 277, 220, 147].forEach((f, i) => t(f, .14, 1.6, 'triangle', 0, .03, i * .3))],
+  glisse: [.6, .13, .1, (t, a) => { a(.55, .26, 1300, .7, 2600, 0, 'bandpass', .08); a(.3, .07, 520, .9, 260, .2, 'lowpass', .006); }],   // une carte qui glisse puis se pose
 };
 function trim(b, peak) { let m = 0; for (let c = 0; c < b.numberOfChannels; c++) for (const v of b.getChannelData(c)) m = Math.max(m, Math.abs(v)); const n = b.length, e = Math.min(n, b.sampleRate * .15 | 0); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= peak / (m || 1) * Math.min(1, (n - 1 - i) / e); } return b; }
 export async function render(k, rate) { const [d, peak, wet, f] = SND[k], O = new OfflineAudioContext(2, d * rate | 0, rate), B = bus(O, wet, Math.min(2, d)); f((...p) => tone(O, B, ...p), (...p) => air(O, B, ...p), O, B); return trim(await O.startRendering(), peak); }
@@ -86,5 +87,7 @@ export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'st
 export const cry = (v = .6) => { creux(); const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
 sfx.signal = () => play('sos-radio', 1, 1.1); sfx.rumble = (v = 1) => play('rumble', 1, v); sfx.coups = () => play('sos', 1, .9); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction : le même S.O.S. en claquements de créature, dans la radio puis à nu
 sfx.horror = () => play('grogne', .9 + Math.random() * .1, .7);
+let dernier = 0;
+export const glisse = s => { const n = performance.now(); if (n - dernier < 90) return; dernier = n; play('glisse', (s > 0 ? 1 : .86) * (.95 + Math.random() * .1), 1); };
 export const attack = () => { play('grogne', .8, .35); play('attaque', 1, 1.7, .88); };
 export const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
