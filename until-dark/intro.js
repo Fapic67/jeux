@@ -39,7 +39,7 @@ async function run() {
 
   // 2. la faille : la musique commence à sa toute première note, sans fondu ; un grondement discret dessous
   A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-faille'), 1600); pan(q(s, '.tab'), cadre(24, 60, 1.7), cadre(56, 48, 1.06), 9500, 'cubic-bezier(.3,0,.5,1)');
-  A.sfx.rumble(.45); secousse(s, 3400, .7); await wait(900); type('La terre a tremblé sous Valnoir,\ncréant un gouffre béant.'); await wait(6700); hush(); await wait(400);
+  A.sfx.rumble(.45); secousse(s, 3400, .7); { const d = el('date', 'Octobre 2026'); root.querySelector('.bar').before(d); fade(d, [[0, 0], [.2, 1], [.84, 1], [1, 0]], 7200, { delay: 700 }).onfinish = () => d.remove(); } await wait(900); type('La terre a tremblé sous Valnoir,\ncréant un gouffre béant.'); await wait(6700); hush(); await wait(400);
 
   // 3. la première équipe au bord du gouffre, jusqu'au frère et sa radio
   s = shot(tab('in-gouffre'), 900); pan(q(s, '.tab'), cadre(62, 46, 1.2), cadre(14, 50, 1.9), 7800, 'cubic-bezier(.5,0,.3,1)');
