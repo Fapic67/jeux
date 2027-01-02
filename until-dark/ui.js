@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 76;
+export const APPV = 77;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -85,7 +85,7 @@ function choisirPhoto() {
 function photo(p) { if (p) localStorage.gr_photo = p; else delete localStorage.gr_photo; close(); const b = $('.ava'); if (b) b.outerHTML = ava(); }
 function reglages() {
   const t = (a, ic, n, on) => `<button class="tog" role="switch" aria-checked="${on}" data-a="${a}">${svg(ic)}<span>${n}</span><i></i></button>`;
-  open(`<div class="modal glass menu regl"><h2>Settings</h2>${t('son', 'sound', 'Son', A.on)}${t('autointro', 'film', 'Intro au lancement', localStorage.gr_nointro !== '1')}</div>`);
+  open(`<div class="modal glass menu regl"><h2>Settings</h2>${t('son', 'sound', 'Son', A.on)}${t('musique', 'note', 'Musique', A.zic)}${t('autointro', 'film', 'Intro au lancement', localStorage.gr_nointro !== '1')}</div>`);
 }
 const named = () => { me = ($('#nm')?.value || '').trim(); if (!me) { $('#nm').focus(); toast('Écris ton prénom d’abord'); return false; } localStorage.gr_name = me; return true; };
 async function enter(c, opt = {}) {
@@ -163,7 +163,7 @@ function launch() {
 
 /* ---- partie : événements ---- */
 function start(c) {
-  cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; A.theme(false); sel = -1; document.body.className = ''; close();
+  cfg = c; gid = c.gid; done = []; Q = []; playing = false; mode = pl = null; takeover = false; log = []; scr = 'game'; A.theme(false); A.fond(true); sel = -1; document.body.className = ''; close();
   G = newGame(c); V = G; S.clear(); S.wander(false); S.insets(96, Math.min(276, innerWidth * .34)); S.sync(G, G.turn); S.focus(0, 0, 11); app.innerHTML = '<div class="hud"></div>'; const had = events().length; merge(had > 0); if (!had) { A.sfx.turn(); say(`${WHO[cur(G).id].n} ouvre la marche`); } hud(); S.focus(cur(G).x, cur(G).y, 10.3);
 }
 function events() { const L = []; for (const [uid, d] of Object.entries(room.docs)) if (d.ev && d.ev.gid === gid) for (const j of d.ev.l) { const o = JSON.parse(j); L.push({ n: o.n, uid, own: !o.tk, e: o.e, k: uid + j }); } return sortEvents(L); }
@@ -308,6 +308,7 @@ function book() {
 const DO = {
   enter() { const t = $('.title'); if (!t || t.classList.contains('bye')) return; A.sfx.tap(); t.classList.add('bye'); const q = new URLSearchParams(location.search).get('p'); setTimeout(q && N.cleanCode(q) !== localStorage.gr_room ? multi : home, 420); },
   titre() { A.sfx.tap(); title(); }, accueil() { me = $('#nm')?.value.trim() || me; A.sfx.tap(); home(); }, multi() { A.sfx.tap(); multi(); }, settings: reglages,
+  musique(b) { A.toggleMus(); b.setAttribute('aria-checked', A.zic); A.sfx.tap(); }, mus2() { A.toggleMus(); DO.menu(); },
   son(b) { A.toggle(); b.setAttribute('aria-checked', A.on); },
   photo() { if (!localStorage.gr_photo) return choisirPhoto(); open(`<div class="modal glass menu"><button class="btn" data-a="photo2">${svg('camera')}Changer la photo</button><button class="btn" data-a="photo0">${svg('close')}Retirer la photo</button></div>`); }, photo2: choisirPhoto, photo0() { photo(null); },
   /* au lancement de l'application (boot), et par le bouton de l'écran-titre ; elle ramène toujours à l'écran-titre */
@@ -324,7 +325,7 @@ const DO = {
   again() { close(); room.put({ cfg: null, ev: null }); gid = null; G = V = null; S.wander(true); lobby(); },
   who(b) { const c = V.cavers[b.dataset.id]; sel = c.i; A.sfx.tap(); S.center(c.x, c.y); hud(); }, fiche(b) { const c = V.cavers[b.dataset.id]; open(`<div class="modal sheetm">${sheet(c.id, c)}</div>`); }, card() { const [n, i, d] = CARD[V.card.replace(/2$/, '')]; open(`<div class="modal glass tcard"><div style="color:${TINT[i]};font-size:58px">${svg(i, 1.4)}</div><div><h2>${n}</h2><p>${d}</p></div></div>`); },
   take() { takeover = true; hud(); },
-  menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
+  menu() { open(`<div class="modal glass menu">${room.local ? '' : `<button class="btn" data-a="share">${svg('share')}Inviter · ${code}</button>`}<button class="btn" data-a="book">${svg('book')}Règles</button><button class="btn" data-a="snd2">${svg(A.on ? 'sound' : 'mute')}Son ${A.on ? 'activé' : 'coupé'}</button><button class="btn" data-a="mus2">${svg('note')}Musique ${A.zic ? 'activée' : 'coupée'}</button><button class="btn" data-a="pause">${svg('back')}Accueil</button></div>`); },
   do(b) { const a = b.dataset.id; if (a === 'sortir' && !b.dataset.ok) { const c = cur(G), R = G.cavers.filter(o => o !== c && !o.dead && !o.sauf && (o.dive || tileOf(G, o).type !== 'exit')); if (R.length && !G.cavers.some(o => o !== c && awake(o))) { A.sfx.tap(); return open(`<div class="modal glass menu"><h2>Sortir quand même ?</h2><p>${R.map(o => cn(G, o.i)).join(', ')} ${R.length > 1 ? 'sont encore' : 'est encore'} en bas. Après toi, plus personne ne viendra.</p><button class="btn main" data-a="do" data-id="sortir" data-ok="1">Sortir</button><button class="btn" data-a="close">Rester</button></div>`); } } if (a === 'sortir') close(); if (a === 'blast') { mode = mode === 'blast' ? null : 'blast'; hud(); return; } if (PAS[a]) { mode = mode === a ? null : a; A.sfx.tap(); const c = cur(G); if (mode) S.fit({ tiles: [c, ...reach(G, PAS[a])] }, 10.3); hud(); return; } if (a === 'heal' || a === 'lead') return chooser(a); act({ a }); },
   go(b) { close(); const e = JSON.parse(b.dataset.e); act(e.path || e); }, opt(b) { pl.i = +b.dataset.id; pl.k = 0; A.sfx.tap(); hud(); }, rot() { pl.k++; A.sfx.tap(); hud(); }, put() { act({ a: 'place', i: pl.i, r: pl.r }); }, redraw() { act({ a: 'redraw' }); },
 };

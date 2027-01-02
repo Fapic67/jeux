@@ -1,18 +1,21 @@
 /* Bruitages générés, aucun fichier (sauf la musique et la voix des créatures : son/). Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
    rien de lourd en direct, sinon le son grésille sur téléphone. Rien sous 90 Hz (les petits haut-parleurs vibrent), attaques douces, volume limité. */
-let C, out, amb, nappe, sourd = false, mus = null, musId = 0; const MUS = {}, BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0';
+let C, out, mout, amb, nappe, sourd = false, mus = null, musId = 0; const MUS = {}, BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0', zic = localStorage.gr_mus !== '0';
 export function toggle() { on = !on; localStorage.gr_snd = on ? '1' : '0'; if (on) start(); if (out) out.gain.setTargetAtTime(on ? .8 : 0, C.currentTime, .1); return on; }
+/* réglage Musique : coupe la musique sans toucher aux bruitages ; la nappe de la grotte remonte alors */
+export function toggleMus() { zic = !zic; localStorage.gr_mus = zic ? '1' : '0'; if (C) { mout.gain.setTargetAtTime(zic ? 1 : 0, C.currentTime, .25); souffler(.8); } return zic; }
+const souffler = (tc, n = C.currentTime) => nappe?.gain.setTargetAtTime(sourd ? 0 : zic && mus ? .25 : zic && fd ? .6 : 1, n, tc);
 export function start() {
   if (C) { if (C.state !== 'running' && !document.hidden) C.resume(); return; } if (!on) return;
   try { C = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: .09 }); } catch { return; }  // réserve confortable : pas de coupure quand l'écran travaille
-  out = C.createGain(); out.gain.value = .8; const lim = C.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .004; lim.release.value = .2; out.connect(lim); lim.connect(C.destination);
-  if (voulu) themer(); prepare(); document.addEventListener('visibilitychange', () => document.hidden ? C.suspend() : on && C.resume());
+  out = C.createGain(); out.gain.value = .8; const lim = C.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .004; lim.release.value = .2; out.connect(lim); lim.connect(C.destination); mout = C.createGain(); mout.gain.value = zic ? 1 : 0; mout.connect(out);
+  if (voulu) themer(); if (fondu) fonder(); prepare(); document.addEventListener('visibilitychange', () => document.hidden ? C.suspend() : on && C.resume());
 }
 async function prepare() {
   try {
     for (const k of ['clic', 'grogne', 'attaque', 'souffle', 'sos', 'sos-radio']) fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).then(b => BUF[k] = b).catch(() => {});   // voix des créatures
     for (const k in SND) BUF[k] = await render(k, C.sampleRate);
-    BUF.amb = await ambience(24000); amb = C.createBufferSource(); amb.buffer = BUF.amb; amb.loop = true; const g = nappe = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(sourd ? 0 : mus ? .25 : 1, C.currentTime, 1.5); amb.connect(g); g.connect(out); amb.start();
+    BUF.amb = await ambience(24000); amb = C.createBufferSource(); amb.buffer = BUF.amb; amb.loop = true; const g = nappe = C.createGain(); g.gain.value = 0; souffler(1.5); amb.connect(g); g.connect(out); amb.start();
   } catch {}
   (function drip() { setTimeout(() => { if (!document.hidden && !sourd) play('drop', .85 + Math.random() * .6, .4 + Math.random() * .6); drip(); }, 1800 + Math.random() * 5200); })();
 }
@@ -23,16 +26,25 @@ export async function music(k, { vol = .5, fade = 1.5, dur = 0, fin } = {}) {
   if (!C || !on) return; stopMusic(.3); const id = ++musId, t0 = performance.now(), b = await load(k);
   while (id === musId && C.state !== 'running') await new Promise(r => setTimeout(r, 80));
   if (!b || id !== musId || (performance.now() - t0) / 1000 > (dur || b.duration) - 1) return;   // trop tard : le plan est fini
-  const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + fade); s.connect(g); g.connect(out); s.start(n); mus = { s, g, vol }; nappe?.gain.setTargetAtTime(.25, n, .8);
-  s.onended = () => { g.disconnect(); if (mus?.s === s) { mus = null; nappe?.gain.setTargetAtTime(1, C.currentTime, 1.5); fin?.(); } };
+  const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(vol, n + fade); s.connect(g); g.connect(mout); s.start(n); mus = { s, g, vol }; souffler(.8);
+  s.onended = () => { g.disconnect(); if (mus?.s === s) { mus = null; souffler(1.5); fin?.(); } };
 }
-export function stopMusic(sec = 1) { musId++; if (!mus) return; const { s, g } = mus, n = C.currentTime; mus = null; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, sec / 4); s.stop(n + sec * 1.3); nappe?.gain.setTargetAtTime(1, n, 1.5); }
+export function stopMusic(sec = 1) { musId++; if (!mus) return; const { s, g } = mus, n = C.currentTime; mus = null; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, sec / 4); s.stop(n + sec * 1.3); souffler(1.5); }
 /* thème des menus : repart de sa première note à l'écran-titre, continue d'un menu à l'autre, revient après un temps de silence, s'éteint quand la partie ou l'intro commence */
 let voulu = false, tour = 0;
 function themer() { const id = ++tour; music('intro', { vol: .4, fade: .05, dur: Infinity, fin: () => setTimeout(() => voulu && id === tour && themer(), 3000) }); }
-export function theme(oui) { if (oui === voulu) return; voulu = oui; if (oui) themer(); else { tour++; stopMusic(1.6); } }
+/* fond de la partie (son/grotte.mp3, très ténu) : en boucle tant que le plateau est affiché, s'efface quand une créature se fait entendre */
+let fondu = false, fd = null;
+async function fonder() {
+  const b = await load('grotte'); if (!b || !fondu || fd || !C) return;
+  const s = C.createBufferSource(), g = C.createGain(), n = C.currentTime; s.buffer = b; s.loop = true; g.gain.setValueAtTime(0, n); g.gain.setTargetAtTime(FOND, n, 2.5); s.connect(g); g.connect(mout); s.start(n); fd = { s, g }; souffler(2);
+}
+const FOND = .8;
+export function fond(oui) { if (oui === fondu) return; fondu = oui; if (!C) return; if (oui) fonder(); else if (fd) { const { s, g } = fd, n = C.currentTime; fd = null; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, .4); s.stop(n + 2.5); souffler(1.5); } }
+const creux = (sec = 4) => { if (fd) { const n = C.currentTime, p = fd.g.gain; p.cancelScheduledValues(n); p.setTargetAtTime(FOND * .25, n, .25); p.setTargetAtTime(FOND, n + sec, 1.2); } };
+export function theme(oui) { if (oui) fond(false); if (oui === voulu) return; voulu = oui; if (oui) themer(); else { tour++; stopMusic(1.6); } }
 /* silence complet : ni nappe ni gouttes */
-export function muet(b) { sourd = b; nappe?.gain.setTargetAtTime(b ? 0 : mus ? .25 : 1, C.currentTime, b ? .08 : 1); }
+export function muet(b) { sourd = b; if (C) souffler(b ? .08 : 1); }
 export const locked = () => !!C && on && C.state !== 'running';
 /* attend qu'un son soit fabriqué */
 export async function ready(k) { while (C && on && !BUF[k]) await new Promise(r => setTimeout(r, 40)); }
@@ -71,7 +83,7 @@ export const names = Object.keys(SND);
 export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'step' || k === 'dice' || k === 'key' ? .93 + Math.random() * .14 : 1)]));
 /* créatures (fichiers son/, rauques et secs) ; sur le plateau : claquements puis souffle, ou grondement, 1,6 s après le signal (la gueule s'ouvre à ce moment, scene.js) ;
    attaque plein écran : grondement sourd sur l'ombre, puis l'attaque quand le visage surgit (style.css, 38 % de 2,3 s) */
-export const cry = (v = .6) => { const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
+export const cry = (v = .6) => { creux(); const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
 sfx.signal = () => play('sos-radio', 1, 1.1); sfx.rumble = (v = 1) => play('rumble', 1, v); sfx.coups = () => play('sos', 1, .9); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction : le même S.O.S. en claquements de créature, dans la radio puis à nu
 sfx.horror = () => play('grogne', .9 + Math.random() * .1, .7);
 export const attack = () => { play('grogne', .8, .35); play('attaque', 1, 1.7, .88); };
