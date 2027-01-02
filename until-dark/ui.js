@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 90;
+export const APPV = 91;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -144,7 +144,7 @@ function hold(deck) {
     if (!grab.on) { if (Math.abs(d) < (grab.btn ? 16 : 7)) return; grab.on = true; grab.from += d / grab.u; grab.x = e.clientX; grab.y = e.clientY; grab.from = at; deck.setPointerCapture(e.pointerId); go(); return; }
     let to = grab.from + d / grab.u; const m = ids.length - 1; if (to < 0) to *= .3; if (to > m) to = m + (to - m) * .3; grab.to = to; go();
   });
-  deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end); deck.addEventListener('lostpointercapture', end);
+  deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end); deck.addEventListener('lostpointercapture', e => { if (e.target === deck) end(e); });   // seulement la sienne : au doigt, l'élément touché perd la sienne au moment où .deck la prend
   deck.addEventListener('click', e => { if (performance.now() - moved < 90 || (e.isTrusted && e.detail && performance.now() - clic < 400)) { e.stopPropagation(); e.preventDefault(); } }, true);
   let w = 0; deck.addEventListener('wheel', e => { e.preventDefault(); if (performance.now() - w < 170 || Math.abs(e.deltaY) < 4) return; w = performance.now(); toCard(aim + Math.sign(e.deltaY)); }, { passive: false });
 }
