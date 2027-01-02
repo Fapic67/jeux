@@ -8,7 +8,7 @@ import { ART } from './art.js';
 
 let cv, g, W, H, dpr, dark, dg, st = null, act = -1, ghost = null, slots = [], fl = [], falls = {}, pawns = {}, horrors = {}, tex = {}, dust = [];
 let lastCry = -9, onCry = null; let look = [0, 0], want = [0, 0], z = 9, wantZ = 9, off = [0, 0], shake = 0, last = 0, drift = false, onFrame = null, onTap = null, slow = 0, cap = 2;
-const PX = 440, HW = .8, HH = .4, unit = () => H * 3.3 / z;                      // pixels par tuile
+const PX = 440, HW = .8, HH = .4, haut = () => drift ? H : Math.min(H, Math.max(200, W - off[0] - off[1]) * 1.25), unit = () => haut() * 3.3 / z;   // pixels par tuile ; sur un écran presque carré (pliable ouvert), la largeur libre entre portraits et panneau limite la taille
 const open = (s, t) => t.o.map((o, d) => o || s.blasts[edge(t.x, t.y, d)] ? 1 : 0);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function made(k, w, h, f, own) { if (!tex[k] && own) tex[k] = own(); if (!tex[k]) { const c = mk(w, h); f(c.getContext('2d'), w, h); tex[k] = c; } return tex[k]; }
@@ -91,7 +91,7 @@ export function focus(x, y, d) { want = [x, y]; if (d) wantZ = d; }
 export function center(x, y) { want = [x, y]; wantZ = Math.min(wantZ, 11); }
 export function fit(s, min = 6) {
   const T = Object.values(s.tiles), X = T.map(t => t.x - t.y), Y = T.map(t => t.x + t.y), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Y), d = Math.max(...Y), p = (a + b) / 2, q = (c + d) / 2;
-  const u = Math.min(Math.max(200, W - off[0] - off[1]) / ((b - a + 2.2) * HW), (H - 40) / ((d - c + 2.6) * HH)); focus((p + q) / 2, (q - p) / 2, Math.max(min, Math.min(34, H * 3.3 / u)));
+  const u = Math.min(Math.max(200, W - off[0] - off[1]) / ((b - a + 2.2) * HW), (H - 40) / ((d - c + 2.6) * HH)); focus((p + q) / 2, (q - p) / 2, Math.max(min, Math.min(34, haut() * 3.3 / u)));
 }
 export function insets(l, r) { off = [l, r]; }
 export function wander(on) { drift = on; }
