@@ -1,6 +1,6 @@
 /* Séquence d'introduction : images fixes en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
    Montage validé par l'utilisateur sur storyboard. La cheffe raconte : son frère menait la première équipe, disparue ; un SOS à la radio ; elle descend avec la sienne ; l'entrée s'effondre ;
-   le signal n'était pas la radio : en 10, le même rythme, en claquements. Encore en croquis : in-bouchon, in-camp. Même nom de fichier = remplacement direct.
+   le signal n'était pas la radio : en 10, le même rythme, en claquements. Encore en croquis : in-bouchon. Même nom de fichier = remplacement direct.
    play() rend une promesse, résolue à la fin ou quand on passe. */
 import { ART } from './art.js';
 import * as A from './audio.js';
@@ -70,9 +70,9 @@ async function run() {
   A.stopMusic(1.4); A.sfx.rumble(); A.buzz([200, 80, 300]); s = shot(tab('in-eboulis') + roc(9).replace('roc', 'roc doux'), 0); pan(q(s, '.tab'), cadre(42, 46, 1.12), cadre(33, 42, 1.4), 3400, 'linear'); chute(s, 2300); secousse(s, 2600, 1.3); type('À deux cents mètres de fond…'); await wait(3000);
   A.sfx.boom(); A.buzz([350]); s = shot(tab('in-bouchon', '', 'croq') + roc(24) + '<i class="noir"></i>', 0); pan(q(s, '.tab'), cadre(53, 30, 1.3), cadre(53, 28, 1.6), 4200, 'cubic-bezier(.2,.6,.4,1)'); chute(s, 1500); secousse(s, 1500, 1.6); fade(q(s, '.noir'), [[0, 0], [.35, .1], [.7, 1], [1, 1]], 3000); type('…le gouffre s’est refermé derrière nous.'); await wait(4000); hush(); await wait(500);
 
-  // 9. le camp : la radio brisée, puis la traînée de sang
-  s = shot(tab('in-camp', '', 'croq'), 1400); pan(q(s, '.tab'), cadre(30, 62, 1.6), cadre(72, 70, 1.8), 8600, 'cubic-bezier(.45,0,.35,1)');
-  await wait(900); type('Nous avons trouvé leur camp.'); await wait(3600); type('Et leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
+  // 9. personne : du tunnel vide à la radio brisée
+  s = shot(tab('in-camp'), 1400); pan(q(s, '.tab'), cadre(68, 34, 1.7), cadre(35, 74, 2), 8600, 'cubic-bezier(.45,0,.35,1)');
+  await wait(900); type('Au fond, il n’y avait personne.'); await wait(3600); type('Seulement leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
 
   // 10. le même rythme, en claquements, tout près : une ombre floue derrière la cheffe
   s = shot(tab('in-derriere').replace('</div>', `<div class="lueur"></div><div class="bete flou" style="left:73%;bottom:37vh">${img('sil-horror2', 'height:44vh;width:auto')}</div></div>`), 900);
