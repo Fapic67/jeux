@@ -85,7 +85,7 @@ export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'st
 /* créatures (fichiers son/, rauques et secs) ; sur le plateau : claquements puis souffle, ou grondement, 1,6 s après le signal (la gueule s'ouvre à ce moment, scene.js) ;
    attaque plein écran : grondement sourd sur l'ombre, puis l'attaque quand le visage surgit (style.css, 38 % de 2,3 s) */
 export const cry = (v = .6) => { creux(); const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
-sfx.signal = () => play('sos-radio', 1, 1.1); sfx.rumble = (v = 1) => play('rumble', 1, v); sfx.coups = () => play('sos', 1, .9); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction : le même S.O.S. en claquements de créature, dans la radio puis à nu
+sfx.signal = () => play('sos-radio', 1, .85); sfx.rumble = (v = 1) => play('rumble', 1, v); sfx.coups = () => play('sos', 1, .9); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction : le même S.O.S. en claquements de créature, dans la radio puis à nu
 sfx.horror = () => play('grogne', .9 + Math.random() * .1, .7);
 let dernier = 0;
 export const glisse = s => { const n = performance.now(); if (n - dernier < 90) return; dernier = n; play('glisse', (s > 0 ? 1 : .86) * (.95 + Math.random() * .1), 1); };
