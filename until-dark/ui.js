@@ -2,13 +2,14 @@ import { awake, reach, newGame, apply, legal, cur, sortEvents, CAVERS, DX, DY, o
 import { FAQ, WHO, TILE, CARD, ACT, WHY, HURT, MEDAL, DIFF, NAME, portrait, live } from './data.js';
 import { svg, die, TINT, TYPE_ICON } from './icons.js';
 import { ART } from './art.js';
+import { peindre, tailler } from './carte.js';
 import { thumb } from './shape.js';
 import * as S from './scene.js';
 import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 92;
+export const APPV = 93;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -40,7 +41,7 @@ function lenses() { if (LENS) document.querySelectorAll('.lens').forEach(lens); 
 
 /* ---- composants ---- */
 const hearts = (hp, max) => `<div class="hp" role="img" aria-label="${hp} points de vie sur ${max}">${Array.from({ length: max }, (_, i) => svg('heart').replace('<svg', `<svg class="${i < hp ? '' : 'no'}"`)).join('')}</div>`;
-function sheet(id, c, foot = '') { const w = WHO[id], k = CAVERS[id]; return `<div class="sheet glass" style="--c:${w.c}"><div class="por">${live(id, !!c)}<span class="rk">${k.rank}</span></div><div class="inf"><h2>${w.n}</h2>${hearts(c ? c.hp : k.hp, k.hp)}<div class="ab"><i>${svg(w.ic)}</i><div><b>${w.act[0]} ${pips(w.act[1])}</b><p>${w.act[2]}</p></div></div><div class="ab"><i>${svg('shield')}</i><div><b>${w.pas[0]}</b><p>${w.pas[1]}</p></div></div>${foot}</div></div>`; }
+function sheet(id, c, foot = '') { const w = WHO[id], k = CAVERS[id]; return `<div class="sheet glass" style="--c:${w.c}"><div class="por">${foot ? `<canvas class="cvl" data-id="${id}"></canvas>` : live(id, !!c)}<span class="rk">${k.rank}</span></div><div class="inf"><h2>${w.n}</h2>${hearts(c ? c.hp : k.hp, k.hp)}<div class="ab"><i>${svg(w.ic)}</i><div><b>${w.act[0]} ${pips(w.act[1])}</b><p>${w.act[2]}</p></div></div><div class="ab"><i>${svg('shield')}</i><div><b>${w.pas[0]}</b><p>${w.pas[1]}</p></div></div>${foot}</div></div>`; }
 const DEMO = { start: 'X', exit: 'X', plain: 'T', flood: 'T', gas: 'L', cave: 'T', horror: 'U', squeeze: 'I', ledge: 'I', slide: 'I', rough: 'X' }, BASE = { X: [1, 1, 1, 1], T: [1, 1, 0, 1], I: [1, 0, 1, 0], L: [1, 1, 0, 0], U: [0, 0, 1, 0] };
 const badge = (type, dice) => type === 'plain' || type === 'start' ? '' : `<span class="bdg" style="color:${TINT[TYPE_ICON[type]]}">${svg(TYPE_ICON[type], 2)}${(dice || []).map(die).join('')}</span>`;
 const tileCard = (t, r = 0, px = 132, cls = '', at = '') => `<div class="tile ${cls}" ${at}><img alt="" src="${thumb(t, r, px)}">${t.rubble ? '<img class="tas" alt="" src="art/eboulis.webp">' : ''}${badge(t.type, t.rubble ? null : t.dice)}</div>`;
@@ -118,14 +119,24 @@ const still = () => !grab && Math.abs(at - aim) < .002 && Math.abs(vit) < .02;
 function lay() {
   const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .3, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight;
   C.forEach((c, i) => {
-    const t = i - at, k = Math.max(0, -t), n = Math.max(0, t), y = n * (h + 5), see = t < 2.3, m = Math.min(1, k), e = m * m * (3 - 2 * m), [r, dx, dy] = TAS[i % 8]; // les voisines sont préparées à l'avance
-    if (see) { c.style.transform = `translate3d(${(y * DIAG + dx * e).toFixed(2)}px,${(y + dy * e).toFixed(2)}px,0) rotate(${(Math.min(1.5, n) * 4 + r * e).toFixed(3)}deg)`; c.lastElementChild.style.opacity = (Math.min(1, n) * .22 + m * .26 + Math.min(3, Math.max(0, k - 1)) * .07).toFixed(3); }
-    if (c._see !== see) c.style.visibility = (c._see = see) ? '' : 'hidden';
-    if (c._sous !== k > 1.5) c.classList.toggle('sous', c._sous = k > 1.5);
-    c.classList.toggle('tap', i === near && ready);   // bouton utilisable dès que la carte arrive ; animations (on, z) seulement une fois la pile immobile, sinon l'image saute
-    const on = i === near && fixe; if (c.classList.contains('on') !== on && (on || fixe)) { c.classList.toggle('on', on); if (on) { document.querySelectorAll('.pcard.z').forEach(o => o !== c && o.classList.remove('z')); c.classList.add('z'); } }
+    const t = i - at, k = Math.max(0, -t), n = Math.max(0, t), y = n * (h + 5), m = Math.min(1, k), e = m * m * (3 - 2 * m), [r, dx, dy] = TAS[i % 8]; // les voisines sont préparées à l'avance
+    c.style.transform = `translate3d(${(y * DIAG + dx * e).toFixed(2)}px,${(y + dy * e).toFixed(2)}px,0) rotate(${(Math.min(1.5, n) * 4 + r * e).toFixed(3)}deg)`; c.lastElementChild.style.opacity = (Math.min(1, n) * .22 + m * .26 + Math.min(3, Math.max(0, k - 1)) * .07).toFixed(3);
+    c.classList.toggle('tap', i === near && ready);   // bouton utilisable dès que la carte arrive ; l'image ne s'anime (on) qu'une fois la pile immobile
+    const on = i === near && fixe; if (c.classList.contains('on') !== on && (on || fixe)) c.classList.toggle('on', on);
   });
 }
+/* images des cartes : seule celle de la carte posée avance, en douceur ; les autres restent telles quelles */
+let vie = 0, avant = 0; const fige = matchMedia('(prefers-reduced-motion:reduce)');
+function vivre(now) {
+  const L = document.querySelectorAll('.cvl'); vie = 0; if (!L.length) return; vie = requestAnimationFrame(vivre); const dt = Math.min(.05, Math.max(0, (now - avant) / 1000)); avant = now; const actif = still() ? Math.round(aim) : -1;
+  L.forEach((c, i) => {
+    c._t ??= 0; c._p ||= [0, 0]; if (i !== actif) { c._v = 0; if (c._neuf && peindre(c, c.dataset.id, c._t, ...c._p)) c._neuf = false; return; }
+    if (!fige.matches) { c._v = Math.min(1, (c._v || 0) + dt / .7); c._t += dt * c._v; c._p = c._p.map((v, j) => v + (REL.at[j] - v) * (1 - Math.exp(-dt * 6))); } else if (!c._neuf) return;
+    if (peindre(c, c.dataset.id, c._t, ...c._p)) c._neuf = false;
+  });
+}
+const taille = new ResizeObserver(L => L.forEach(e => tailler(e.target)));   // écran tourné, déplié, plein écran
+const images = () => { taille.disconnect(); document.querySelectorAll('.cvl').forEach(c => { tailler(c); taille.observe(c); }); if (!vie) vie = requestAnimationFrame(vivre); };
 function step(now) {
   const deck = $('.deck'); raf = 0; if (!deck) return; let dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
   if (grab) { const p = at; at += (grab.to - at) * (1 - Math.exp(-dt * 38)); vit += ((at - p) / dt - vit) * .35; }
@@ -155,7 +166,7 @@ function lobby() {
     app.innerHTML = `<section class="lobby">${decor}<div class="col"><header><button class="ico glass" data-a="leave" aria-label="Retour">${svg('back')}</button>${room.local ? '<h2>L’équipe</h2>' : `<div class="rcode glass">${code}<button class="btn" data-a="share" aria-label="Inviter">${svg('share')}<span>Inviter</span></button></div>`}</header>
     <div class="players"></div><div class="seg"></div><button class="btn main" data-a="start"></button></div>
     <div class="deck">${ids.map(id => `<article class="pcard" style="--c:${WHO[id].c}" data-card="${id}" data-a="see" data-id="${id}">${sheet(id, null, `<button class="btn" data-a="pick" data-id="${id}"></button>`)}<i class="shade"></i></article>`).join('')}</div></section>`;
-    const deck = $('.deck'); deck.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {})); hold(deck); grab = null; vit = 0; at = pose = aim; file = false; lay();
+    const deck = $('.deck'); deck.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {})); hold(deck); grab = null; vit = 0; at = pose = aim; file = false; lay(); images();
   }
   const deja = new Set([...document.querySelectorAll('.mine button')].map(b => b.dataset.id));   // seul le nouveau venu apparaît en fondu
   $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}">${room.local ? (l.length ? '' : '<p>Choisis de quatre à six spéléos.</p>') : `<h3><span class="ava">${face(d.pic)}</span>${esc(d.name)}</h3>`}<div class="mine">${l.map(id => `<button class="${deja.has(id) ? '' : 'neuf'}" data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
@@ -342,10 +353,10 @@ document.addEventListener('pointerdown', () => A.start(), { once: true });
 /* léger relief de la fiche animée : suit le doigt ou l'inclinaison du téléphone. La mesure est filtrée deux fois, puis suivie à chaque image. */
 const REL = { to: [0, 0], mid: [0, 0], at: [0, 0], out: [9, 9], t: 0, run: 0 };
 function relief(now) {
-  const L = document.querySelectorAll('.live'); if (!L.length) { REL.run = 0; return; }
+  const L = document.querySelectorAll('.live, .cvl'); if (!L.length) { REL.run = 0; return; }
   const dt = Math.min(.05, (now - REL.t) / 1000), k = 1 - Math.exp(-dt / .22); REL.t = now; let go = false;
   for (const i of [0, 1]) { REL.mid[i] += (REL.to[i] - REL.mid[i]) * k; REL.at[i] += (REL.mid[i] - REL.at[i]) * k; if (Math.abs(REL.to[i] - REL.at[i]) > .002) go = true; }
-  if (!document.querySelector('.deck.mv') && (Math.abs(REL.at[0] - REL.out[0]) > .003 || Math.abs(REL.at[1] - REL.out[1]) > .003)) { REL.out = [...REL.at]; for (const e of L) if (!e.closest('.pcard:not(.on)')) { e.style.setProperty('--px', REL.at[0].toFixed(4)); e.style.setProperty('--py', REL.at[1].toFixed(4)); } }
+  if (!document.querySelector('.deck.mv') && (Math.abs(REL.at[0] - REL.out[0]) > .003 || Math.abs(REL.at[1] - REL.out[1]) > .003)) { REL.out = [...REL.at]; for (const e of L) if (!e._g) { e.style.setProperty('--px', REL.at[0].toFixed(4)); e.style.setProperty('--py', REL.at[1].toFixed(4)); } }
   if (go) requestAnimationFrame(relief); else REL.run = 0;
 }
 const tilt = (x, y) => { REL.to = [Math.tanh(x), Math.tanh(y)]; if (!REL.run) { REL.run = 1; REL.t = performance.now(); requestAnimationFrame(relief); } };
@@ -353,7 +364,7 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse') tilt(e.cli
 /* l'inclinaison est lue par la direction de la pesanteur, dans le sens de l'écran : beta et gamma sautent quand le téléphone est tenu couché */
 let flat = null; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 addEventListener('deviceorientation', e => {
-  if (e.beta == null || !document.querySelector('.live')) { flat = null; return; }
+  if (e.beta == null || !document.querySelector('.live, .cvl')) { flat = null; return; }
   const r = Math.PI / 180, b = e.beta * r, g = e.gamma * r, o = (screen.orientation ? screen.orientation.angle : window.orientation || 0) * r;
   const X = Math.cos(b) * Math.sin(g), Y = -Math.sin(b), Z = Math.cos(b) * Math.cos(g), sx = X * Math.cos(o) - Y * Math.sin(o), sy = X * Math.sin(o) + Y * Math.cos(o);
   const now = [Math.asin(Math.max(-1, Math.min(1, sx))), Math.atan2(-sy, Z)]; flat ||= [...now];

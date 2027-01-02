@@ -80,9 +80,9 @@ export const LAMP = { geologue: [60, 4.4], leader: [62.5, 22, 46], eclaireur: [7
 /* cadrage particulier (accroupie, fusil qui dépasse) : haut et hauteur sur la fiche (en %), taille du pion par rapport aux autres, centre en x sur la fiche */
 export const POSE = { eclaireur: [30, 65, .68], garde: [6, 116, 1.03], ingenieur: [10, 108, 1, 40] };
 /* largeur des images détourées pour 1100 de haut : Firefox ne la déduit pas de l'image quand la hauteur est en % */
-const LARG = { eclaireur: 826, garde: 560, geologue: 501, grimpeur: 485, ingenieur: 555, leader: 485, medecin: 414, plongeur: 453 };
+export const LARG = { eclaireur: 826, garde: 560, geologue: 501, grimpeur: 485, ingenieur: 555, leader: 485, medecin: 414, plongeur: 453 };
 /* visage sur l'image détourée, en % : centre x, centre y, hauteur de la tête ; sert au zoom lent de la fiche */
-const FACE = { garde: [46, 10, 16], leader: [47, 8.5, 16], plongeur: [58, 7.5, 15.5], grimpeur: [51, 9.5, 17], ingenieur: [46, 9, 17], medecin: [55, 9, 18], geologue: [49, 9.5, 18.5], eclaireur: [59, 14, 28] };
+export const FACE = { garde: [46, 10, 16], leader: [47, 8.5, 16], plongeur: [58, 7.5, 15.5], grimpeur: [51, 9.5, 17], ingenieur: [46, 9, 17], medecin: [55, 9, 18], geologue: [49, 9.5, 18.5], eclaireur: [59, 14, 28] };
 function zoom(id) { const [x, y, h] = FACE[id] || [50, 9, 17], [top, H] = POSE[id] || [8, 116]; return `transform-origin:${x}% ${y}%;--zx:${50 - x}%;--zy:${((38 - top) / H * 100 - y).toFixed(1)}%;--zk:${(3800 / h / H).toFixed(2)}`; }
 export function live(id, show) {
   const c = ART.url('cut-' + id), b = ART.url('bg-' + id) || ART.url('bg-geologue'); if (!c || !b) return portrait(id, '', true); const l = LAMP[id] || [55, 5];
