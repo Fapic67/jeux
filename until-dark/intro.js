@@ -28,7 +28,7 @@ const q = (s, c) => s.querySelector(c);
 
 /* tableau 21:9 ; cadre(x, y, z) : place le point (x %, y %) au centre de l'écran, agrandi z fois, sans jamais sortir de l'image */
 const tab = (k, css = '', cls = '') => `<div class="tab ${cls}">${img(k, css)}</div>`;
-const cadre = (x, y, z) => { const m = (z - 1) * 50, l = v => Math.max(-m, Math.min(m, v)); return `translate(${l((50 - x) * z)}%,${l((50 - y) * z)}%) scale(${z})`; };
+const cadre = (x, y, z) => { const m = Math.max(0, (z - 1) * 50 - .1), l = v => Math.max(-m, Math.min(m, v)); return `translate(${l((50 - x) * z)}%,${l((50 - y) * z)}%) scale(${z}) rotate(.01deg)`; };
 const roc = n => `<div class="roc">${Array.from({ length: n }, (_, i) => `<i style="left:${3 + i * 61 % 94}%;width:${4 + i * 37 % 11}vh;height:${3 + i * 23 % 9}vh"></i>`).join('')}</div>`;
 const chute = (s, ms) => s.querySelectorAll('.roc i').forEach((r, i) => r.animate([{ transform: 'translateY(-30vh) rotate(0)' }, { transform: `translateY(${125 + i % 4 * 12}vh) rotate(${(i % 2 ? 1 : -1) * 260}deg)` }], { duration: 800 + i * 53 % 500, delay: i * 97 % ms, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }));
 const secousse = (s, ms, f) => s.animate(Array.from({ length: 21 }, (_, i) => ({ transform: i === 20 ? 'none' : `translate(${(i % 2 ? 1 : -1) * f * (1 - i / 22)}vh,${(i % 3 - 1) * f * .8 * (1 - i / 22)}vh)` })), { duration: ms });

@@ -105,7 +105,7 @@ export function clear() { st = null; partis = []; pawns = {}; horrors = {}; slot
 export function init(c, cb) {
   cv = c; g = cv.getContext('2d', { alpha: false }); dark = mk(8, 8); dg = dark.getContext('2d'); onFrame = cb.frame; onTap = cb.tap; onCry = cb.cry;
   size(); addEventListener('resize', size); for (let i = 0; i < 46; i++) dust.push([Math.random(), Math.random(), .4 + Math.random(), Math.random() * 7]);
-  gestures(cv); requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); if (!document.hidden && !document.querySelector('.deck, .intro, .tbg')) tick(t); });  // plateau figé quand un écran le couvre
+  gestures(cv); requestAnimationFrame(function loop(t) { requestAnimationFrame(loop); if (!document.hidden && !document.querySelector('.deck, .intro, .tbg, #over .live')) tick(t); });  // plateau figé quand un écran le couvre
 }
 function size() { W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, cap); cv.width = W * dpr; cv.height = H * dpr; dark.width = Math.ceil(W / 4); dark.height = Math.ceil(H / 4); }
 const spr = (i, x, y, w, h = w) => g.drawImage(i, x - w / 2, y - h / 2, w, h);
