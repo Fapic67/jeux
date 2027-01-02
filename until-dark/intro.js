@@ -1,6 +1,6 @@
 /* Séquence d'introduction : images fixes en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
    Montage validé par l'utilisateur sur storyboard. La cheffe raconte : son frère menait la première équipe, disparue ; un SOS à la radio ; elle descend avec la sienne ; l'entrée s'effondre ;
-   ce S.O.S. n'était que les cliquetis des créatures : en 10, le même, à nu. Provisoire : in-faille (plan 2). Même nom de fichier = remplacement direct.
+   ce S.O.S. n'était que les cliquetis des créatures : en 10, le même, à nu. Toutes les images sont finales. Même nom de fichier = remplacement direct.
    play() rend une promesse, résolue à la fin ou quand on passe. */
 import { ART } from './art.js';
 import * as A from './audio.js';
@@ -38,7 +38,7 @@ async function run() {
   A.muet(true); let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Dicton de Valnoir</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
 
   // 2. la faille : la musique commence à sa toute première note, sans fondu ; un grondement discret dessous
-  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-faille'), 1600); pan(q(s, '.tab'), cadre(64, 50, 1.75), cadre(66, 48, 1.5), 9500, 'cubic-bezier(.3,0,.5,1)');
+  A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-faille'), 1600); pan(q(s, '.tab'), cadre(24, 60, 1.7), cadre(56, 48, 1.06), 9500, 'cubic-bezier(.3,0,.5,1)');
   A.sfx.rumble(.45); secousse(s, 3400, .7); await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nEt la montagne s’est ouverte.'); await wait(6700); hush(); await wait(400);
 
   // 3. la première équipe au bord du gouffre, jusqu'au frère et sa radio
@@ -94,7 +94,7 @@ export async function play() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
   await Promise.race([Promise.all(keys.map(k => { const i = new Image(); i.src = art(k); return i.decode().catch(() => {}); })), new Promise(ok => setTimeout(ok, 3500)), end]);
-  await Promise.race([Promise.all([document.fonts.load('20px Elite'), A.ready('sos-radio'), A.load('intro')]), new Promise(ok => setTimeout(ok, 2500)), end]);   // au lancement : police et premiers sons
+  await Promise.race([Promise.all([document.fonts.load('20px Elite'), A.ready('sos-radio'), A.ready('rumble'), A.load('intro')]), new Promise(ok => setTimeout(ok, 2500)), end]);   // au lancement : police et premiers sons
   if (A.locked()) { const h = el('son', 'Touche l’écran pour le son'); r.append(h); addEventListener('pointerdown', () => h.remove(), { once: true }); }   // navigateur : pas de son avant un premier geste
   await Promise.race([run().catch(e => console.warn('intro', e)), end]);
   timers.forEach(clearTimeout); timers = []; typing++; root = null; over = null; A.hush(); A.muet(false); r.classList.add('bye'); setTimeout(() => r.remove(), 600);
