@@ -1,6 +1,5 @@
 /* Bruitages générés, aucun fichier (sauf la musique et la voix des créatures : son/). Tout est calculé à l'avance (OfflineAudioContext, écho compris) puis simplement relu :
    rien de lourd en direct, sinon le son grésille sur téléphone. Rien sous 90 Hz (les petits haut-parleurs vibrent), attaques douces, volume limité. */
-import { gorge } from './voix.js';
 let C, out, amb, nappe, sourd = false, mus = null, musId = 0; const MUS = {}, BUF = {}, live = new Set(); export let on = localStorage.gr_snd !== '0';
 export function toggle() { on = !on; localStorage.gr_snd = on ? '1' : '0'; if (on) start(); if (out) out.gain.setTargetAtTime(on ? .8 : 0, C.currentTime, .1); return on; }
 export function start() {
@@ -11,7 +10,7 @@ export function start() {
 }
 async function prepare() {
   try {
-    for (const k of ['clic', 'grogne', 'attaque', 'souffle']) fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).then(b => BUF[k] = b).catch(() => {});   // voix des créatures
+    for (const k of ['clic', 'grogne', 'attaque', 'souffle', 'sos', 'sos-radio']) fetch('son/' + k + '.mp3').then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).then(b => BUF[k] = b).catch(() => {});   // voix des créatures
     for (const k in SND) BUF[k] = await render(k, C.sampleRate);
     BUF.amb = await ambience(24000); amb = C.createBufferSource(); amb.buffer = BUF.amb; amb.loop = true; const g = nappe = C.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(sourd ? 0 : mus ? .25 : 1, C.currentTime, 1.5); amb.connect(g); g.connect(out); amb.start();
   } catch {}
@@ -45,10 +44,9 @@ function room(O, len, low) { const n = O.sampleRate * len | 0, b = O.createBuffe
 function bus(O, wet, len = 2) { const i = O.createGain(), h = O.createBiquadFilter(), h2 = O.createBiquadFilter(), w = O.createGain(), r = room(O, len, .3); h.type = h2.type = 'highpass'; h.frequency.value = h2.frequency.value = 95; w.gain.value = wet; i.connect(h); h.connect(h2); h2.connect(O.destination); h2.connect(r); r.connect(w); w.connect(O.destination); return i; }
 function tone(O, B, f, g, d, type = 'sine', to, a = .012, t = 0) { const o = O.createOscillator(), v = O.createGain(), l = O.createBiquadFilter(); t += .01; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); l.type = 'lowpass'; l.frequency.value = Math.min(5000, f * 5); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + a); v.gain.setTargetAtTime(0, t + a, d / 5); o.connect(l); l.connect(v); v.connect(B); o.start(t); o.stop(t + d * 1.6 + a); }
 function air(O, B, g, d, f, q = 1, to, t = 0, type = 'bandpass', a = .012) { t += .01; const n = O.sampleRate * d * 1.5 | 0, b = O.createBuffer(1, n, O.sampleRate), x = b.getChannelData(0); let y = 0; for (let i = 0; i < n; i++) { y += (Math.random() * 2 - 1 - y) * .45; x[i] = y * 1.6; } const s = O.createBufferSource(), l = O.createBiquadFilter(), v = O.createGain(); s.buffer = b; l.type = type; l.frequency.setValueAtTime(f, t); if (to) l.frequency.exponentialRampToValueAtTime(to, t + d); l.Q.value = q; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + a); v.gain.setTargetAtTime(0, t + a, d / 4); s.connect(l); l.connect(v); v.connect(B); s.start(t); }
-const cri = nom => (t, a, O, B) => { const x = gorge(nom, O.sampleRate), b = O.createBuffer(1, x.length, O.sampleRate), s = O.createBufferSource(); b.copyToChannel(x, 0); s.buffer = b; s.connect(B); s.start(); };
 // nom : [durée, volume maximal, écho, recette]
 const SND = {
-  key: [.12, .05, 0, (t, a) => a(.6, .02, 2300, 1.4, 0, 0, 'bandpass', .002)], hit: [3.4, .42, .7, (t, a) => { t(110, .5, 1.1, 'triangle', 98, .008); t(147, .16, 1.6, 'triangle', 139, .02); t(208, .07, 1.8, 'triangle', 196, .05); a(.5, .3, 260, .7, 110, 0, 'lowpass', .006); }], coups: [3.6, .3, .8, cri('coups')], signal: [4.1, .26, .12, cri('signal')],
+  key: [.12, .05, 0, (t, a) => a(.6, .02, 2300, 1.4, 0, 0, 'bandpass', .002)], hit: [3.4, .42, .7, (t, a) => { t(110, .5, 1.1, 'triangle', 98, .008); t(147, .16, 1.6, 'triangle', 139, .02); t(208, .07, 1.8, 'triangle', 196, .05); a(.5, .3, 260, .7, 110, 0, 'lowpass', .006); }],
   tap: [.35, .1, .15, (t, a) => t(520, .1, .07, 'sine', 680)], drop: [1.8, .07, .9, t => t(1100, .1, .14, 'sine', 1600)],
   step: [.8, .16, .25, (t, a) => { a(.5, .09, 420, 1); a(.4, .08, 340, 1, 0, .15); }], turn: [1.8, .16, .4, t => { t(392, .1, .5); t(587, .08, .8, 'sine', 0, .012, .12); }],
   stone: [1.6, .4, .4, (t, a) => { a(1, .45, 420, .6, 130, 0, 'lowpass'); t(140, .4, .3, 'sine', 95); }], dice: [1, .2, .25, (t, a) => { for (let i = 0; i < 6; i++) a(.4, .045, 1500 + Math.random() * 900, 2.5, 0, i * .075, 'bandpass', .004); }],
@@ -74,7 +72,7 @@ export const sfx = Object.fromEntries(names.map(k => [k, () => play(k, k === 'st
 /* créatures (fichiers son/, rauques et secs) ; sur le plateau : claquements puis souffle, ou grondement, 1,6 s après le signal (la gueule s'ouvre à ce moment, scene.js) ;
    attaque plein écran : grondement sourd sur l'ombre, puis l'attaque quand le visage surgit (style.css, 38 % de 2,3 s) */
 export const cry = (v = .6) => { const r = .94 + Math.random() * .1; v *= .8 + Math.random() * .2; Math.random() < .5 ? play('clic', r, v) : play('grogne', r, v, 1.6); };
-sfx.signal = () => play('signal'); sfx.rumble = (v = 1) => play('rumble', 1, v); sfx.coups = () => play('coups', .8); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction ; les coups sont aussi graves que les claquements du plateau
+sfx.signal = () => play('sos-radio', 1, 1.1); sfx.rumble = (v = 1) => play('rumble', 1, v); sfx.coups = () => play('sos', 1, .9); sfx.souffle = () => play('souffle', 1, .9); sfx.attaque = () => play('attaque', 1, 1.7);   // introduction : le même S.O.S. en claquements de créature, dans la radio puis à nu
 sfx.horror = () => play('grogne', .9 + Math.random() * .1, .7);
 export const attack = () => { play('grogne', .8, .35); play('attaque', 1, 1.7, .88); };
 export const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
