@@ -35,7 +35,7 @@ const secousse = (s, ms, f) => s.animate(Array.from({ length: 21 }, (_, i) => ({
 
 async function run() {
   // 1. écran noir, silence complet
-  A.muet(true); let s = shot('<p class="epi">« La terre ne rend rien.<br>Elle prête. »<small>Dicton de Valnoir</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
+  A.muet(true); let s = shot('<p class="epi">« Des profondeurs,<br>je crie vers toi. »<small>De profundis</small></p>', 0); fade(q(s, '.epi'), [[0, 0], [.16, 1], [.86, 1], [1, 0]], 5200); pan(q(s, '.epi'), 'scale(1)', 'scale(1.05)', 5200, 'linear'); await wait(5200);
 
   // 2. la faille : la musique commence à sa toute première note, sans fondu ; un grondement discret dessous
   A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-faille'), 1600); pan(q(s, '.tab'), cadre(24, 60, 1.7), cadre(56, 48, 1.06), 9500, 'cubic-bezier(.3,0,.5,1)');
