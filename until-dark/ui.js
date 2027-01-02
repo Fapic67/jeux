@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 88;
+export const APPV = 89;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -116,7 +116,7 @@ const TAS = [[-4.2, -6, 0], [3.2, 9, -5], [-2.2, 7, 4], [4.6, -4, -3], [-5, 2, -
 function glisse() { const d = at - pose, s = Math.sign(d); if (pose + s < 0 || pose + s >= ids.length) return; if (!file && Math.abs(d) > .1) { file = true; A.glisse(s); } if (Math.abs(d) > .97) { pose += s; file = false; } if (still()) { pose = aim; file = false; } }
 const still = () => !grab && Math.abs(at - aim) < .002 && Math.abs(vit) < .02;
 function lay() {
-  const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .08, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight;
+  const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .3, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight;
   C.forEach((c, i) => {
     const t = i - at, k = Math.max(0, -t), n = Math.max(0, t), y = n * (h + 5), see = t < 2.3, m = Math.min(1, k), e = m * m * (3 - 2 * m), [r, dx, dy] = TAS[i % 8]; // les voisines sont préparées à l'avance
     if (see) { c.style.transform = `translate3d(${(y * DIAG + dx * e).toFixed(2)}px,${(y + dy * e).toFixed(2)}px,0) rotate(${(Math.min(1.5, n) * 4 + r * e).toFixed(3)}deg)`; c.lastElementChild.style.opacity = (Math.min(1, n) * .22 + m * .26 + Math.min(3, Math.max(0, k - 1)) * .07).toFixed(3); }
@@ -134,16 +134,18 @@ function step(now) {
 }
 const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
 const toCard = i => { aim = Math.max(0, Math.min(ids.length - 1, i)); go(); };
+function ajuste() { for (const f of document.querySelectorAll('.deck .inf')) { const ab = [...f.querySelectorAll('.ab')], trop = () => ab.some(a => a.scrollHeight > a.clientHeight + 1); let k = 1; f.style.setProperty('--k', k); while (k > .55 && trop()) f.style.setProperty('--k', k -= .04); } }
+/* un appui sur un bouton compte même si le doigt glisse un peu (16 px) : le clic est donné ici, celui du navigateur qui suivrait est ignoré */
 function hold(deck) {
-  const end = e => { if (!grab || e.pointerId !== grab.id) return; const g = grab; grab = null; if (g.on) { moved = performance.now(); const r = Math.round(g.to + Math.max(-1, Math.min(1, vit * .16))); toCard(e.type === 'pointercancel' ? Math.round(at) : r); } else go(); };
-  deck.addEventListener('pointerdown', e => { if (!grab) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, from: at, to: at, on: false, u: deck.clientHeight * .55 }; });
+  let clic = -999; const end = e => { if (!grab || e.pointerId !== grab.id) return; const g = grab; grab = null; if (g.on) { moved = performance.now(); const r = Math.round(g.to + Math.max(-1, Math.min(1, vit * .16))); toCard(e.type === 'pointerup' ? r : Math.round(at)); } else { if (e.type === 'pointerup' && g.btn && g.btn.isConnected) { g.btn.click(); clic = performance.now(); } go(); } };
+  deck.addEventListener('pointerdown', e => { if (!grab || e.isPrimary) grab = { btn: e.button ? null : e.target.closest('.btn'), id: e.pointerId, x: e.clientX, y: e.clientY, from: at, to: at, on: false, u: deck.clientHeight * .55 }; });
   deck.addEventListener('pointermove', e => {
     if (!grab || e.pointerId !== grab.id) return; const d = (grab.y - e.clientY + (grab.x - e.clientX) * DIAG) / (1 + DIAG * DIAG);
-    if (!grab.on) { if (Math.abs(d) < 7) return; grab.on = true; grab.from += d / grab.u; grab.x = e.clientX; grab.y = e.clientY; grab.from = at; deck.setPointerCapture(e.pointerId); go(); return; }
+    if (!grab.on) { if (Math.abs(d) < (grab.btn ? 16 : 7)) return; grab.on = true; grab.from += d / grab.u; grab.x = e.clientX; grab.y = e.clientY; grab.from = at; deck.setPointerCapture(e.pointerId); go(); return; }
     let to = grab.from + d / grab.u; const m = ids.length - 1; if (to < 0) to *= .3; if (to > m) to = m + (to - m) * .3; grab.to = to; go();
   });
-  deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end);
-  deck.addEventListener('click', e => { if (performance.now() - moved < 90) { e.stopPropagation(); e.preventDefault(); } }, true);
+  deck.addEventListener('pointerup', end); deck.addEventListener('pointercancel', end); deck.addEventListener('lostpointercapture', end);
+  deck.addEventListener('click', e => { if (performance.now() - moved < 90 || (e.isTrusted && e.detail && performance.now() - clic < 400)) { e.stopPropagation(); e.preventDefault(); } }, true);
   let w = 0; deck.addEventListener('wheel', e => { e.preventDefault(); if (performance.now() - w < 170 || Math.abs(e.deltaY) < 4) return; w = performance.now(); toCard(aim + Math.sign(e.deltaY)); }, { passive: false });
 }
 function lobby() {
@@ -158,7 +160,7 @@ function lobby() {
   const deja = new Set([...document.querySelectorAll('.mine button')].map(b => b.dataset.id));   // seul le nouveau venu apparaît en fondu
   $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}">${room.local ? (l.length ? '' : '<p>Choisis de quatre à six spéléos.</p>') : `<h3><span class="ava">${face(d.pic)}</span>${esc(d.name)}</h3>`}<div class="mine">${l.map(id => `<button class="${deja.has(id) ? '' : 'neuf'}" data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
   for (const c of document.querySelectorAll('.pcard')) { const id = c.dataset.card, p = P[id], own = p && p.u === me, b = c.querySelector('[data-a=pick]'); c.classList.toggle('own', !!own); c.classList.toggle('oth', !!p && !own); b.disabled = !!p && !own; b.classList.toggle('main', !p); b.textContent = own ? 'Retirer' : p ? 'Pris par ' + (room.docs[p.u]?.name || '…') : 'Sélectionner'; }
-  const seg = $('.seg'); seg.inert = !mine; seg.innerHTML = Object.entries(DIFF).map(([k, v]) => `<button data-a="diff" data-id="${k}" class="${h.diff === k ? 'on' : ''}">${v}</button>`).join('');
+  if (fresh) ajuste(); const seg = $('.seg'); seg.inert = !mine; seg.innerHTML = Object.entries(DIFF).map(([k, v]) => `<button data-a="diff" data-id="${k}" class="${h.diff === k ? 'on' : ''}">${v}</button>`).join('');
   const go = $('[data-a=start]'); go.disabled = !(mine && n >= 4 && n <= 6); go.textContent = n < 4 ? `Encore ${4 - n} spéléo${n < 3 ? 's' : ''}` : n > 6 ? 'Six spéléos au plus' : mine ? `Descendre à ${n}` : 'En attente de ' + h.name;
 }
 function launch() {
@@ -362,7 +364,7 @@ addEventListener('deviceorientation', e => {
 document.body.addEventListener('scare', () => scare());
 window.grBack = () => { if (INTRO.running()) { INTRO.skip(); return true; } if (over.classList.contains('on')) { if (!over.dataset.lock) close(); return true; } if (scr === 'title') return false; if (scr === 'home') { title(); return true; } if (scr === 'multi') { DO.accueil(); return true; } scr === 'lobby' ? DO.leave() : DO.menu(); return true; };
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !over.dataset.lock) close(); if (e.key === 'Enter' && e.target.id === 'cd') DO.join(); });
-addEventListener('resize', () => { if (scr === 'game') { S.insets(96, Math.min(276, innerWidth * .34)); hud(); } else lenses(); });
+addEventListener('resize', () => { if (scr === 'game') { S.insets(96, Math.min(276, innerWidth * .34)); hud(); } else { lenses(); if (scr === 'lobby') { ajuste(); lay(); } } });
 function tapTile(x, y) { if (scr !== 'game' || !V || over.classList.contains('on')) return; const t = V.tiles[x + ',' + y]; if (t) info(t); }
 
 S.init($('#gl'), { frame, tap: tapTile, cry: () => A.cry(.55) });
@@ -381,5 +383,5 @@ async function miseAJour() {
 }
 /* puis l'intro d'abord, sauf réglage contraire (Settings) ou simple rechargement de la page */
 miseAJour().catch(console.warn).then(() => { if (localStorage.gr_nointro === '1' || sessionStorage.gr_vu) title(); else { scr = 'intro'; document.body.className = 'inmenu'; A.start(); INTRO.play().then(() => { sessionStorage.gr_vu = '1'; title(); }); } });
-ART.load(); document.fonts.ready.then(lenses);
+ART.load(); document.fonts.ready.then(() => { lenses(); ajuste(); });
 window.__t = { get G() { return G; }, legal: () => legal(G), get busy() { return playing; }, act, S, get room() { return room; } };
