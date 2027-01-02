@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 80;
+export const APPV = 81;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -109,14 +109,14 @@ function changed(r) {
   if (h.cfg && h.cfg.gid) { if (h.cfg.gid !== gid) start(h.cfg); else merge(); } else if (scr !== 'lobby' || !over.classList.contains('on')) lobby();
 }
 /* joueurs à gauche, cartes des personnages à faire défiler à droite. L'écran est construit une fois puis mis à jour, pour garder la carte affichée. */
-/* pile de cartes sur une seule diagonale : le doigt entraîne la pile, un ressort amorti la pose. Tout passe par des transformations (aucun défilement natif) pour rester fluide. */
-let at = 0, vit = 0, aim = 0, grab = null, raf = 0, last = 0, moved = 0; const DIAG = .38; // décalage en x pour 1 en y
+/* éventail de cartes sur une diagonale, la précédente et la suivante un peu penchées : le doigt entraîne la pile, un ressort amorti la pose. Tout passe par des transformations (aucun défilement natif) pour rester fluide. */
+let at = 0, vit = 0, aim = 0, grab = null, raf = 0, last = 0, moved = 0; const DIAG = .2; // décalage en x pour 1 en y
 const still = () => !grab && Math.abs(at - aim) < .002 && Math.abs(vit) < .02;
 function lay() {
-  const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .08, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight - 16;
+  const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .08, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight;
   C.forEach((c, i) => {
-    const t = i - at, k = Math.min(2.4, Math.max(0, -t)), n = Math.max(0, t), y = n * h - k * 10, see = t > -3.2 && t < 3.2; // les voisines sont préparées à l'avance
-    if (see) { c.style.transform = `translate3d(${(y * DIAG).toFixed(2)}px,${y.toFixed(2)}px,0) scale(${(1 - k * .012).toFixed(4)})`; c.lastElementChild.style.opacity = Math.min(.72, Math.min(1, n) * .45 + Math.min(1, k) * .42 + Math.max(0, k - 1) * .16).toFixed(3); }
+    const t = i - at, k = Math.max(0, -t), n = Math.max(0, t), y = n * (h + 5) - k * (h - 24), see = t > -2.3 && t < 2.3; // les voisines sont préparées à l'avance
+    if (see) { c.style.transform = `translate3d(${(y * DIAG).toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${(Math.max(-1.5, Math.min(1.5, t)) * 4).toFixed(3)}deg)`; c.lastElementChild.style.opacity = (Math.min(1, n) * .22 + Math.min(1, k) * .56).toFixed(3); }
     if (c._see !== see) c.style.visibility = (c._see = see) ? '' : 'hidden';
     c.classList.toggle('tap', i === near && ready);   // bouton utilisable dès que la carte arrive ; animations (on, z) seulement une fois la pile immobile, sinon l'image saute
     const on = i === near && fixe; if (c.classList.contains('on') !== on && (on || fixe)) { c.classList.toggle('on', on); if (on) { document.querySelectorAll('.pcard.z').forEach(o => o !== c && o.classList.remove('z')); c.classList.add('z'); } }
@@ -151,7 +151,8 @@ function lobby() {
     <div class="deck">${ids.map(id => `<article class="pcard" data-card="${id}" data-a="see" data-id="${id}">${sheet(id, null, `<button class="btn" data-a="pick" data-id="${id}"></button>`)}<i class="shade"></i></article>`).join('')}</div></section>`;
     const deck = $('.deck'); deck.querySelectorAll('img').forEach(i => i.decode && i.decode().catch(() => {})); hold(deck); grab = null; vit = 0; at = aim; lay();
   }
-  $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}">${room.local ? (l.length ? '' : '<p>Choisis de quatre à six spéléos.</p>') : `<h3><span class="ava">${face(d.pic)}</span>${esc(d.name)}</h3>`}<div class="mine">${l.map(id => `<button data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
+  const deja = new Set([...document.querySelectorAll('.mine button')].map(b => b.dataset.id));   // seul le nouveau venu apparaît en fondu
+  $('.players').innerHTML = Object.entries(room.docs).sort((a, b) => (b[0] === me) - (a[0] === me) || (a[0] < b[0] ? -1 : 1)).map(([u, d]) => { const l = ids.filter(id => P[id] && P[id].u === u); return `<div class="player glass ${room.online(u) ? '' : 'off'}">${room.local ? (l.length ? '' : '<p>Choisis de quatre à six spéléos.</p>') : `<h3><span class="ava">${face(d.pic)}</span>${esc(d.name)}</h3>`}<div class="mine">${l.map(id => `<button class="${deja.has(id) ? '' : 'neuf'}" data-a="see" data-id="${id}" style="--c:${WHO[id].c}">${portrait(id)}<span>${WHO[id].n}</span></button>`).join('')}</div></div>`; }).join('');
   for (const c of document.querySelectorAll('.pcard')) { const id = c.dataset.card, p = P[id], own = p && p.u === me, b = c.querySelector('[data-a=pick]'); c.classList.toggle('own', !!own); c.classList.toggle('oth', !!p && !own); b.disabled = !!p && !own; b.classList.toggle('main', !p); b.textContent = own ? 'Retirer' : p ? 'Pris par ' + (room.docs[p.u]?.name || '…') : 'Sélectionner'; }
   const seg = $('.seg'); seg.inert = !mine; seg.innerHTML = Object.entries(DIFF).map(([k, v]) => `<button data-a="diff" data-id="${k}" class="${h.diff === k ? 'on' : ''}">${v}</button>`).join('');
   const go = $('[data-a=start]'); go.disabled = !(mine && n >= 4 && n <= 6); go.textContent = n < 4 ? `Encore ${4 - n} spéléo${n < 3 ? 's' : ''}` : n > 6 ? 'Six spéléos au plus' : mine ? `Descendre à ${n}` : 'En attente de ' + h.name;
