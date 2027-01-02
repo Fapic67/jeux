@@ -55,11 +55,11 @@ async function run() {
   q(s, '.tab').animate([{ transform: cadre(84, 66, 2.1), easing: 'cubic-bezier(.3,0,.7,1)' }, { transform: cadre(79, 64, 1.8), offset: .42, easing: 'cubic-bezier(.5,0,.25,1)' }, { transform: cadre(47, 38, 1.65) }], { duration: 9800, fill: 'both' });
   A.sfx.signal(); await wait(400); type('Les secours ont renoncé.\nMoi, j’ai laissé la radio allumée.'); await wait(3600);
   s.querySelectorAll('.onde').forEach((o, i) => o.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 1100, delay: i * 520, iterations: 3, fill: 'both' }));
-  await wait(500); type('Cette nuit-là, un signal.\nTrois brefs. Trois longs. Trois brefs.'); await wait(4600); hush(); await wait(200);
+  await wait(500); type('Une nuit, un signal.\nTrois brefs. Trois longs. Trois brefs.'); await wait(4600); hush(); await wait(200);
 
   // 6. la deuxième équipe : de la cheffe vers les siens
   s = shot(tab('in-equipe'), 900); pan(q(s, '.tab'), cadre(25, 42, 1.5), cadre(66, 46, 1.3), 6900, 'cubic-bezier(.45,0,.4,1)');
-  await wait(400); type('Un SOS. L’un d’eux est vivant, coincé en bas.\nAlors j’ai réuni une équipe.'); await wait(5300); hush(); await wait(250);
+  await wait(400); type('Un SOS. Mon frère est peut-être vivant.\nAlors j’ai réuni une équipe.'); await wait(5300); hush(); await wait(250);
 
   // 7. la descente : la roche défile vers le haut, la cheffe glisse sur sa corde, par à-coups
   s = shot(`<div class="tab">${img('in-puits')}</div><div class="tab cord">${img('in-cheffe')}<i class="rai"></i></div><i class="noir"></i>`, 900); pan(q(s, '.tab'), 'translate(-5%,20%) scale(1.5)', 'translate(-5%,-22%) scale(1.5)', 7200, 'linear');
@@ -77,7 +77,7 @@ async function run() {
   // 10. le même S.O.S., à nu, tout près : de la cheffe figée jusqu'à l'ouverture noire derrière elle ; on ne voit jamais la créature (choix de l'utilisateur)
   s = shot(tab('in-derriere') + '<i class="noir"></i>', 900);
   q(s, '.tab').animate([{ transform: cadre(30, 34, 1.65), easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: cadre(45, 38, 1.35), offset: .45, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: cadre(74, 40, 2.3) }], { duration: 9300, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.72, 0], [.97, 1], [1, 1]], 9300);
-  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4900); A.sfx.souffle(); type('Juste derrière moi.', 'rouge'); await wait(3000); hush(); await wait(1300); A.hush();
+  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4900); A.sfx.souffle(); type('Juste derrière moi.', 'rouge'); await wait(3000); hush(); await wait(1900);   // l'écho du souffle s'éteint sous l'écran-titre
 
   // 11. l'écran-titre
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }

@@ -39,4 +39,4 @@ Musique : `son/intro.mp3`, générée par l'utilisateur avec Gemini (ambiance su
 ## À faire
 
 ## Voix des créatures
-Fichiers `son/` tirés d'un son généré par l'utilisateur avec Gemini, rendus graves, rauques, secs (pas d'écho, sauf les claquements, à sa demande) et de volume égal, à sa demande : `clic` (claquements à la bouche avec écho, puis souffle) et `grogne` en alternance sur le plateau, `attaque` en plein écran, `souffle` dans l'introduction.
+Fichiers `son/` tirés d'un son généré par l'utilisateur avec Gemini, rendus graves, rauques, secs (pas d'écho, sauf les claquements, à sa demande) et de volume égal, à sa demande : `clic` (claquements à la bouche avec écho, puis souffle) et `grogne` en alternance sur le plateau, `attaque` en plein écran, `souffle` dans l'introduction (un seul souffle, avec écho, à sa demande).
