@@ -76,8 +76,8 @@ async function run() {
 
   // 10. le même S.O.S., à nu, tout près : de la cheffe figée jusqu'à l'ouverture noire derrière elle ; on ne voit jamais la créature (choix de l'utilisateur)
   s = shot(tab('in-derriere') + '<i class="noir"></i>', 900);
-  q(s, '.tab').animate([{ transform: cadre(30, 34, 1.65), easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: cadre(45, 38, 1.35), offset: .45, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: cadre(74, 40, 2.3) }], { duration: 8600, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.72, 0], [.97, 1], [1, 1]], 8600);
-  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4200); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(3000); hush(); await wait(1300); A.hush();
+  q(s, '.tab').animate([{ transform: cadre(30, 34, 1.65), easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: cadre(45, 38, 1.35), offset: .45, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: cadre(74, 40, 2.3) }], { duration: 9300, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.72, 0], [.97, 1], [1, 1]], 9300);
+  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4900); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(3000); hush(); await wait(1300); A.hush();
 
   // 11. l'écran-titre
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }
