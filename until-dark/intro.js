@@ -1,6 +1,6 @@
 /* Séquence d'introduction : images fixes en couches, animées par des panoramiques et des zooms (esprit des scènes de Thief, 1998). Aucune vidéo.
    Montage validé par l'utilisateur sur storyboard. La cheffe raconte : son frère menait la première équipe, disparue ; un SOS à la radio ; elle descend avec la sienne ; l'entrée s'effondre ;
-   le signal n'était pas la radio : en 10, le même rythme, en claquements. Images provisoires : in-photo, in-equipe, in-eboulis, in-bouchon, in-camp (croquis), in-gouffre, in-puits et in-cheffe. Même nom de fichier = remplacement direct.
+   le signal n'était pas la radio : en 10, le même rythme, en claquements. Encore en croquis : in-bouchon, in-camp. Même nom de fichier = remplacement direct.
    play() rend une promesse, résolue à la fin ou quand on passe. */
 import { ART } from './art.js';
 import * as A from './audio.js';
@@ -50,9 +50,9 @@ async function run() {
   await wait(500); type('Le troisième jour, il a appelé :\n« On a trouvé une autre sortie. »'); await wait(4700);
   fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis plus rien.'); await wait(2000); hush();
 
-  // 5. la radio : de la main de la cheffe jusqu'à son visage
-  s = shot(`<div class="bgd">${img('bg-geologue')}</div><div class="fig" style="left:58vw;top:0">${img('cut-leader', 'height:100vh')}<i class="onde" style="left:91%;top:25%"></i><i class="onde" style="left:91%;top:25%"></i></div>`, 900, 'bis'); pan(q(s, '.bgd'), 'scale(1.5) translate(3%,2%)', 'scale(1.35) translate(-3%,-1%)', 9800, 'linear');
-  { const ac = q(s, '.fig'), W = 100 * 485 / 1100, at = (x, y, z, X, Y) => `translate(${X - x / 100 * W * z}vh,${Y - y * z}vh) scale(${z})`; ac.style.transformOrigin = '0 0'; pan(ac, at(88, 26, 4.6, 8, 48), at(56, 13, 3.1, 6, 42), 9000, 'cubic-bezier(.6,0,.3,1)'); }
+  // 5. chez elle, la nuit : du haut-parleur de la radio jusqu'à son visage
+  s = shot(tab('in-radio').replace('</div>', '<i class="onde" style="left:75%;top:67%"></i><i class="onde" style="left:75%;top:67%"></i></div>'), 900);
+  q(s, '.tab').animate([{ transform: cadre(84, 66, 2.1), easing: 'cubic-bezier(.3,0,.7,1)' }, { transform: cadre(79, 64, 1.8), offset: .42, easing: 'cubic-bezier(.5,0,.25,1)' }, { transform: cadre(47, 38, 1.65) }], { duration: 9800, fill: 'both' });
   await wait(400); type('Les secours ont renoncé.\nMais chaque nuit, la radio se rallume.'); await wait(3600);
   A.sfx.signal(); s.querySelectorAll('.onde').forEach((o, i) => o.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: .8 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 1100, delay: i * 520, iterations: 3, fill: 'both' }));
   await wait(500); type('Un signal. Trois brefs. Trois longs. Trois brefs.'); await wait(4600); hush(); await wait(200);
@@ -75,8 +75,8 @@ async function run() {
   await wait(900); type('Nous avons trouvé leur camp.'); await wait(3600); type('Et leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
 
   // 10. le même rythme, en claquements, tout près : une ombre floue derrière la cheffe
-  s = shot(`<div class="lueur"></div><div class="bete flou" style="left:76%">${img('sil-horror2', 'height:84vh')}</div><div class="fig" style="left:25vw;top:44vh">${img('cut-leader', 'height:265vh;margin:-22.5vh 0 0 -55vh')}</div>`, 900, 'bis');
-  fade(q(s, '.lueur'), [[0, 0], [.45, .05], [.75, .6], [1, .8]], 6200); fade(q(s, '.bete'), [[0, 0], [.45, 0], [.8, .85], [1, .95]], 6200); pan(q(s, '.bete'), 'scale(.96)', 'scale(1.12)', 6600, 'linear'); pan(q(s, '.fig'), 'scale(1)', 'scale(1.05)', 6600, 'linear');
+  s = shot(tab('in-derriere').replace('</div>', `<div class="lueur"></div><div class="bete flou" style="left:73%;bottom:37vh">${img('sil-horror2', 'height:44vh;width:auto')}</div></div>`), 900);
+  pan(q(s, '.tab'), cadre(30, 34, 1.65), cadre(53, 42, 1.2), 6800, 'cubic-bezier(.5,0,.3,1)'); fade(q(s, '.lueur'), [[0, 0], [.45, 0], [.75, .7], [1, .9]], 6200); fade(q(s, '.bete'), [[0, 0], [.48, 0], [.8, .85], [1, .95]], 6200); pan(q(s, '.bete'), 'scale(.92)', 'scale(1.1)', 6800, 'linear');
   await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(3300); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(2600); hush(); A.hush();
 
   // 11. l'attaque : un visage qu'on devine, jamais la créature entière
@@ -89,7 +89,7 @@ async function run() {
 
 export async function play() {
   A.theme(false);
-  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'bg-geologue', 'cut-leader', 'cut-horror', 'sil-horror2', 'in-gouffre', 'in-photo', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp'];
+  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'cut-horror', 'sil-horror2', 'in-gouffre', 'in-photo', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp', 'in-radio', 'in-derriere'];
   root = el('intro', '<div class="shots"></div><i class="voile"></i><i class="bar"></i><i class="bar b"></i><p class="cap"></p><button class="btn pass" data-a="pass">Passer</button>'); document.body.append(root);
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
