@@ -81,7 +81,7 @@ async function run() {
 
   // 11. l'écran-titre
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }
-  A.music('intro', { vol: .32, fade: 2, dur: 8 }); await wait(900); type('Il reste une sortie, quelque part.\nEt quelques heures de lumière.'); await wait(5600); hush(); A.stopMusic(2); await wait(900);
+  A.music('intro', { vol: .32, fade: 2, dur: 8 }); await wait(900); type('Il doit y avoir une autre sortie.\nEt il nous reste quelques heures de lumière.'); await wait(5600); hush(); A.stopMusic(2); await wait(900);
 }
 
 export async function play() {
