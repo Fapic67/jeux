@@ -43,11 +43,11 @@ async function run() {
 
   // 3. la première équipe au bord du gouffre, jusqu'au frère et sa radio
   s = shot(tab('in-gouffre'), 900); pan(q(s, '.tab'), cadre(62, 46, 1.2), cadre(14, 50, 1.9), 7800, 'cubic-bezier(.5,0,.3,1)');
-  await wait(500); type('Six spéléologues sont descendus en dresser la carte.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
+  await wait(500); type('Plus haut, un gouffre.\nSix spéléologues y sont descendus.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
 
   // 4. son dernier message, puis sa lampe meurt
   s = shot(`<div class="cam">${img('in-frere', '', 'full')}${img('in-frere-lampe', '', 'full lamp')}</div>`, 900); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 52%'; pan(c, 'scale(2.7)', 'scale(1.15)', 8600); }
-  await wait(500); type('Le troisième jour, il a appelé :\n« On a trouvé une autre sortie. »'); await wait(4700);
+  await wait(500); type('Le troisième jour, un dernier message :\n« On a trouvé une autre sortie. »'); await wait(4700);
   fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis plus rien.'); await wait(2000); hush();
 
   // 5. chez elle, la nuit, la radio est restée allumée (son : souffle dès le début du plan, claquements à 4 s) : du haut-parleur de la radio jusqu'à son visage
@@ -72,12 +72,12 @@ async function run() {
 
   // 9. personne : du tunnel vide à la radio brisée
   s = shot(tab('in-camp'), 1400); pan(q(s, '.tab'), cadre(68, 34, 1.7), cadre(35, 74, 2), 8600, 'cubic-bezier(.45,0,.35,1)');
-  await wait(900); type('Au fond, il n’y avait personne.'); await wait(3600); type('Seulement leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
+  await wait(900); type('Au fond, il n’y avait personne.'); await wait(3600); type('Seulement leur radio. Fraîchement brisée.'); await wait(4000); hush(); await wait(300);
 
   // 10. le même S.O.S., à nu, tout près : de la cheffe figée jusqu'à l'ouverture noire derrière elle ; on ne voit jamais la créature (choix de l'utilisateur)
   s = shot(tab('in-derriere') + '<i class="noir"></i>', 900);
   q(s, '.tab').animate([{ transform: cadre(30, 34, 1.65), easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: cadre(45, 38, 1.35), offset: .45, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: cadre(74, 40, 2.3) }], { duration: 9300, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.72, 0], [.97, 1], [1, 1]], 9300);
-  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4900); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(3000); hush(); await wait(1300); A.hush();
+  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4900); A.sfx.souffle(); type('Juste derrière moi.', 'rouge'); await wait(3000); hush(); await wait(1300); A.hush();
 
   // 11. l'écran-titre
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }
