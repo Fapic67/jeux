@@ -79,9 +79,9 @@ async function run() {
   q(s, '.tab').animate([{ transform: cadre(30, 34, 1.65), easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: cadre(45, 38, 1.35), offset: .45, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: cadre(74, 40, 2.3) }], { duration: 9300, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.72, 0], [.97, 1], [1, 1]], 9300);
   await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4900); A.sfx.souffle(); type('Juste derrière moi.', 'rouge'); await wait(3000); hush(); await wait(1900);   // l'écho du souffle s'éteint sous l'écran-titre
 
-  // 11. l'écran-titre
+  // 11. la grotte du titre, sans musique : le thème ne reprend qu'à l'écran Start (choix de l'utilisateur)
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }
-  A.music('intro', { vol: .32, fade: 2, dur: 8 }); await wait(900); type('Il doit y avoir une autre sortie.\nEt il nous reste quelques heures de lumière.'); await wait(5600); hush(); A.stopMusic(2); await wait(900);
+  await wait(900); type('Il doit y avoir une autre sortie.\nEt il nous reste quelques heures de lumière.'); await wait(5600); hush(); await wait(900);
 }
 
 export async function play() {
