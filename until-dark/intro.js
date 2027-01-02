@@ -39,16 +39,16 @@ async function run() {
 
   // 2. la faille : la musique commence à sa toute première note, sans fondu ; un grondement discret dessous
   A.muet(false); A.music('intro', { vol: .5, fade: .05 }); s = shot(tab('in-faille'), 1600); pan(q(s, '.tab'), cadre(24, 60, 1.7), cadre(56, 48, 1.06), 9500, 'cubic-bezier(.3,0,.5,1)');
-  A.sfx.rumble(.45); secousse(s, 3400, .7); await wait(900); type('Octobre 2027. La terre a tremblé sous Valnoir.\nEt la montagne s’est ouverte.'); await wait(6700); hush(); await wait(400);
+  A.sfx.rumble(.45); secousse(s, 3400, .7); await wait(900); type('La terre a tremblé sous Valnoir,\ncréant un gouffre béant.'); await wait(6700); hush(); await wait(400);
 
   // 3. la première équipe au bord du gouffre, jusqu'au frère et sa radio
   s = shot(tab('in-gouffre'), 900); pan(q(s, '.tab'), cadre(62, 46, 1.2), cadre(14, 50, 1.9), 7800, 'cubic-bezier(.5,0,.3,1)');
-  await wait(500); type('Plus haut, un gouffre.\nSix spéléologues y sont descendus.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
+  await wait(500); type('Six spéléologues sont descendus pour l’étudier.'); await wait(3500); type('Mon frère menait l’équipe.'); await wait(3500); hush(); await wait(300);
 
   // 4. son dernier message, puis sa lampe meurt
   s = shot(`<div class="cam">${img('in-frere', '', 'full')}${img('in-frere-lampe', '', 'full lamp')}</div>`, 900); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 52%'; pan(c, 'scale(2.7)', 'scale(1.15)', 8600); }
-  await wait(500); type('Le troisième jour, un dernier message :\n« On a trouvé une autre sortie. »'); await wait(4700);
-  fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis plus rien.'); await wait(2000); hush();
+  await wait(500); type('Il a envoyé un message le troisième jour :\n« Harry est mort, envoyez… »'); await wait(4700);
+  fade(q(s, '.lamp'), [[0, 1], [.1, .25], [.16, .9], [.42, .8], [.5, .1], [.58, .7], [.7, 0], [1, 0]], 1500); await wait(900); type('Puis, plus rien.'); await wait(2000); hush();
 
   // 5. chez elle, la nuit, la radio est restée allumée (son : souffle dès le début du plan, claquements à 4 s) : du haut-parleur de la radio jusqu'à son visage
   s = shot(tab('in-radio').replace('</div>', '<i class="onde" style="left:75%;top:67%"></i><i class="onde" style="left:75%;top:67%"></i></div>'), 900);
