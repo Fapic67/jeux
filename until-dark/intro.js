@@ -21,7 +21,7 @@ async function type(text, cls = '') {
   const id = ++typing, p = root.querySelector('.cap'); p.className = 'cap ' + cls; p.innerHTML = [...text].map(c => c === '\n' ? '<br>' : `<i>${c}</i>`).join('');
   const L = p.querySelectorAll('i'); for (let i = 0; i < L.length; i++) { if (id !== typing || !root) return; L[i].className = 'on'; if (i % 2 === 0 && L[i].textContent !== ' ') A.sfx.key(); await wait(/[.,]/.test(L[i].textContent) ? 190 : 34); }
 }
-const hush = () => { typing++; const p = root.querySelector('.cap'); p.className = 'cap bye'; };
+const hush = () => { typing++; const p = root.querySelector('.cap'); p.classList.add('bye'); };
 /* nouveau plan : fondu enchaîné, ou coupe franche si ms = 0 */
 function shot(html, ms = 700, cls = '') { const s = el('shot ' + cls, html), box = root.querySelector('.shots'), old = [...box.children]; box.append(s); if (ms) fade(s, [0, 1], ms); timers.push(setTimeout(() => old.forEach(o => o.remove()), ms + 30)); return s; }
 const q = (s, c) => s.querySelector(c);
@@ -74,22 +74,19 @@ async function run() {
   s = shot(tab('in-camp'), 1400); pan(q(s, '.tab'), cadre(68, 34, 1.7), cadre(35, 74, 2), 8600, 'cubic-bezier(.45,0,.35,1)');
   await wait(900); type('Au fond, il n’y avait personne.'); await wait(3600); type('Seulement leur radio. En morceaux.'); await wait(4000); hush(); await wait(300);
 
-  // 10. le même rythme, en claquements, tout près : une ombre floue derrière la cheffe
-  s = shot(tab('in-derriere').replace('</div>', `<div class="lueur"></div><div class="bete flou" style="left:73%;bottom:37vh">${img('sil-horror2', 'height:44vh;width:auto')}</div></div>`), 900);
-  pan(q(s, '.tab'), cadre(30, 34, 1.65), cadre(53, 42, 1.2), 7700, 'cubic-bezier(.5,0,.3,1)'); fade(q(s, '.lueur'), [[0, 0], [.45, 0], [.75, .7], [1, .9]], 7100); fade(q(s, '.bete'), [[0, 0], [.48, 0], [.8, .85], [1, .95]], 7100); pan(q(s, '.bete'), 'scale(.92)', 'scale(1.1)', 7700, 'linear');
-  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4200); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(2600); hush(); A.hush();
+  // 10. le même S.O.S., à nu, tout près : de la cheffe figée jusqu'à l'ouverture noire derrière elle ; on ne voit jamais la créature (choix de l'utilisateur)
+  s = shot(tab('in-derriere') + '<i class="noir"></i>', 900);
+  q(s, '.tab').animate([{ transform: cadre(30, 34, 1.65), easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: cadre(45, 38, 1.35), offset: .45, easing: 'cubic-bezier(.4,0,.5,1)' }, { transform: cadre(74, 40, 2.3) }], { duration: 8600, fill: 'both' }); fade(q(s, '.noir'), [[0, 0], [.72, 0], [.97, 1], [1, 1]], 8600);
+  await wait(400); A.sfx.coups(); type('Le signal, lui, continuait.'); await wait(4200); A.sfx.souffle(); type('Juste derrière nous.', 'rouge'); await wait(3000); hush(); await wait(1300); A.hush();
 
-  // 11. l'attaque : un visage qu'on devine, jamais la créature entière
-  s = shot(`<div class="vis">${img('cut-horror')}</div>`, 0); fade(q(s, '.vis'), [[0, 0], [.22, 0], [.3, .95], [.5, .7], [.72, 0], [1, 0]], 2100); pan(q(s, '.vis img'), 'scale(1)', 'scale(1.16)', 2100, 'linear'); await wait(480); A.sfx.attaque(); A.buzz([320]); await wait(1900);
-
-  // 12. l'écran-titre
+  // 11. l'écran-titre
   s = shot(`<div class="cam">${img('titre-nuit', '', 'full')}${img('titre-lampe', '', 'full lamp')}</div>`, 1400); { const c = q(s, '.cam'); c.style.transformOrigin = '31% 45%'; pan(c, 'scale(1.35)', 'scale(1)', 7600, 'cubic-bezier(.3,0,.3,1)'); }
   A.music('intro', { vol: .32, fade: 2, dur: 8 }); await wait(900); type('Il reste une sortie, quelque part.\nEt quelques heures de lumière.'); await wait(5600); hush(); A.stopMusic(2); await wait(900);
 }
 
 export async function play() {
   A.theme(false);
-  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'cut-horror', 'sil-horror2', 'in-gouffre', 'in-faille', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp', 'in-radio', 'in-derriere'];
+  if (root) return; const keys = ['titre-nuit', 'titre-lampe', 'in-gouffre', 'in-faille', 'in-equipe', 'in-puits', 'in-cheffe', 'in-eboulis', 'in-bouchon', 'in-camp', 'in-radio', 'in-derriere'];
   root = el('intro', '<div class="shots"></div><i class="voile"></i><i class="bar"></i><i class="bar b"></i><p class="cap"></p><button class="btn pass" data-a="pass">Passer</button>'); document.body.append(root);
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), d = g.createImageData(128, 128); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = v; d.data[i + 1] = v * .85; d.data[i + 2] = v * .6; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); q(root, '.voile').style.setProperty('--g', `url(${c.toDataURL()})`);
   const r = root, end = new Promise(ok => over = ok);
