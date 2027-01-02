@@ -8,7 +8,7 @@ import * as N from './net.js';
 import * as A from './audio.js';
 import * as INTRO from './intro.js';
 
-export const APPV = 79;
+export const APPV = 80;
 const $ = q => document.querySelector(q), app = $('#app'), over = $('#over'), tgs = $('#targets');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const wait = ms => new Promise(r => { hurry = r; setTimeout(r, ms); }); let hurry = null;
@@ -113,12 +113,13 @@ function changed(r) {
 let at = 0, vit = 0, aim = 0, grab = null, raf = 0, last = 0, moved = 0; const DIAG = .38; // décalage en x pour 1 en y
 const still = () => !grab && Math.abs(at - aim) < .002 && Math.abs(vit) < .02;
 function lay() {
-  const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .08; if (!C.length) return; const h = C[0].offsetHeight - 16;
+  const C = document.querySelectorAll('.pcard'), near = Math.round(aim), ready = !grab && Math.abs(at - aim) < .08, fixe = still(); if (!C.length) return; const h = C[0].offsetHeight - 16;
   C.forEach((c, i) => {
     const t = i - at, k = Math.min(2.4, Math.max(0, -t)), n = Math.max(0, t), y = n * h - k * 10, see = t > -3.2 && t < 3.2; // les voisines sont préparées à l'avance
     if (see) { c.style.transform = `translate3d(${(y * DIAG).toFixed(2)}px,${y.toFixed(2)}px,0) scale(${(1 - k * .012).toFixed(4)})`; c.lastElementChild.style.opacity = Math.min(.72, Math.min(1, n) * .45 + Math.min(1, k) * .42 + Math.max(0, k - 1) * .16).toFixed(3); }
     if (c._see !== see) c.style.visibility = (c._see = see) ? '' : 'hidden';
-    const on = i === near && ready; if (c.classList.contains('on') !== on && (on || ready)) { c.classList.toggle('on', on); if (on) { document.querySelectorAll('.pcard.z').forEach(o => o !== c && o.classList.remove('z')); c.classList.add('z'); } }
+    c.classList.toggle('tap', i === near && ready);   // bouton utilisable dès que la carte arrive ; animations (on, z) seulement une fois la pile immobile, sinon l'image saute
+    const on = i === near && fixe; if (c.classList.contains('on') !== on && (on || fixe)) { c.classList.toggle('on', on); if (on) { document.querySelectorAll('.pcard.z').forEach(o => o !== c && o.classList.remove('z')); c.classList.add('z'); } }
   });
 }
 function step(now) {
